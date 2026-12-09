@@ -206,16 +206,18 @@
   .vital-val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .canvas-wrapper {
     position: relative;
+    display: flex;
+    flex-direction: column;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--border);
-    height: 340px;
+    height: 376px;
     background: #05080f;
     flex-shrink: 0;
     transition: height 0.2s ease;
   }
   .canvas-wrapper.mode-12 {
-    height: 540px;
+    height: 576px;
   }
   .canvas-wrapper.fullscreen-12 {
     position: fixed !important;
@@ -227,16 +229,29 @@
     border: none !important;
     margin: 0 !important;
   }
+  .canvas-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
   canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
   .lead-toolbar {
-    position: absolute;
-    top: 8px;
-    right: 10px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 6px;
-    z-index: 5;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+  .lead-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
   }
   .lead-pill {
     background: rgba(9, 13, 22, 0.88);
@@ -408,14 +423,19 @@
     <div class="canvas-wrapper" id="canvasWrapper">
       <div class="lead-toolbar">
         <span class="lead-pill" id="leadBadge">Derivasyon II • Sağdan Sola Kayan • 10 mm/mV</span>
-        <button id="btnQuickFlow" style="display:none;padding:3px 9px;font-size:0.72rem;background:rgba(15,23,42,0.92);border-color:#22c55e;color:#86efac;" onclick="toggle12FlowMode()">Mod: Kayan EKG</button>
-        <button id="btnQuick12" style="padding:3px 9px;font-size:0.72rem;background:rgba(15,23,42,0.92);border-color:#38bdf8;" onclick="toggle12Lead()">12 Derivasyona Geç</button>
-        <button id="btnQuickFS" style="padding:3px 9px;font-size:0.72rem;background:rgba(15,23,42,0.92);border-color:#a855f7;color:#e9d5ff;" onclick="toggle12Fullscreen()">⛶ Tam Ekran</button>
+        <div class="lead-toolbar-actions">
+          <button id="btnQuickFlow" style="display:none;padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#22c55e;color:#86efac;" onclick="toggle12FlowMode()">Kayan EKG (Durdur)</button>
+          <button id="btnQuickFreeze" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#f59e0b;color:#fde68a;" onclick="toggleFreeze()">Durdur & Kumpas</button>
+          <button id="btnQuick12" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#38bdf8;" onclick="toggle12Lead()">12 Derivasyona Geç</button>
+          <button id="btnQuickFS" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#a855f7;color:#e9d5ff;" onclick="toggle12Fullscreen()">⛶ Tam Ekran Yap</button>
+        </div>
       </div>
-      <canvas id="ecgCanvas"></canvas>
-      <div class="caliper-readout" id="caliperReadout">
-        <span><strong>Δt:</strong> <span id="calMs">0</span> ms</span>
-        <span><strong>Eşdeğer Hız:</strong> <span id="calBpm">-</span> /dk</span>
+      <div class="canvas-stage">
+        <canvas id="ecgCanvas"></canvas>
+        <div class="caliper-readout" id="caliperReadout">
+          <span><strong>Δt:</strong> <span id="calMs">0</span> ms</span>
+          <span><strong>Eşdeğer Hız:</strong> <span id="calBpm">-</span> /dk</span>
+        </div>
       </div>
     </div>
 
@@ -1067,26 +1087,33 @@ function updateTopBadges() {
   const btnFlow = document.getElementById("btn12FlowMode");
   const btnQuickFlow = document.getElementById("btnQuickFlow");
   const btnFreeze = document.getElementById("btnFreeze");
+  const btnQuickFreeze = document.getElementById("btnQuickFreeze");
 
   if (!show12Leads) {
     btnFlow.style.display = "none";
     btnQuickFlow.style.display = "none";
+    if (btnQuickFreeze) btnQuickFreeze.style.display = "inline-block";
     badge.textContent = frozen
       ? "Derivasyon II • DURDURULDU (Kumpas Aktif)"
       : "Derivasyon II • Sağdan Sola Kayan • 10 mm/mV";
   } else {
     btnFlow.style.display = "inline-block";
     btnQuickFlow.style.display = "inline-block";
+    if (btnQuickFreeze) btnQuickFreeze.style.display = "inline-block";
     const isPaused = frozen || !lead12Scrolling;
     btnFlow.textContent = isPaused ? "12-Der. Akış: Durdurulmuş EKG" : "12-Der. Akış: Kayan EKG";
     btnFlow.classList.toggle("active", !isPaused);
-    btnQuickFlow.textContent = isPaused ? "Durdurulmuş (Kayan Yap)" : "Kayan EKG (Durdur)";
+    btnQuickFlow.textContent = isPaused ? "Kayan EKG Yap" : "Durdurulmuş (Kayan)";
     badge.textContent = isPaused
       ? "12-Derivasyon Standart EKG • DURDURULDU"
       : "12-Derivasyon Standart EKG • Tüm Derivasyonlar Kayan";
   }
   btnFreeze.classList.toggle("active", frozen);
   btnFreeze.textContent = frozen ? "Devam Ettir (Kumpas Açık)" : "Dondur & Kumpas";
+  if (btnQuickFreeze) {
+    btnQuickFreeze.classList.toggle("active", frozen);
+    btnQuickFreeze.textContent = frozen ? "▶ Kayan EKG (Devam)" : "⏸ Durdur & Kumpas";
+  }
   document.getElementById("caliperReadout").classList.toggle("visible", frozen);
 }
 
@@ -1138,7 +1165,7 @@ function exit12Fullscreen() {
   wrap.classList.remove("fullscreen-12");
   document.getElementById("btn12Fullscreen").classList.remove("active");
   document.getElementById("btn12Fullscreen").textContent = "⛶ 12-Der. Tam Ekran";
-  document.getElementById("btnQuickFS").textContent = "⛶ Tam Ekran";
+  document.getElementById("btnQuickFS").textContent = "⛶ Tam Ekran Yap";
   if (document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch(() => {});
   }
