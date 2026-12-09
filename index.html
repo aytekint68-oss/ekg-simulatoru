@@ -833,7 +833,24 @@
               <option value="gemini-4-hydrogen">Model: Gemini 4 Hydrogen (Derin Klinik Analiz)</option>
               <option value="gemini-2.5-pro">Model: Gemini 2.5 Pro (Derin Analiz)</option>
             </select>
-            <button id="btnRunAiEcg" class="exam-btn" onclick="runAiEcgAnalysis()">✨ Görseli AI ile Yorumla</button>
+            <button id="btnRunAiEcg" class="exam-btn" onclick="handleAiButtonClick()">✨ Görseli AI ile Yorumla</button>
+          </div>
+          <!-- AI Butonuna Tıklanınca Açılan Kamera / Galeri Seçici -->
+          <div id="aiSourcePicker" style="display:none;margin-top:8px;padding:9px;border-radius:8px;background:var(--bg-main);border:1px solid var(--accent);flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.78rem;font-weight:600;color:var(--accent);">Analiz edilecek EKG görselini seçin:</span>
+              <button type="button" onclick="hideAiSourcePicker()" style="padding:2px 7px;min-height:26px;font-size:0.74rem;">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+              <label class="photo-capture-btn primary" style="justify-content:center;">
+                📸 Kamera ile Çek
+                <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleECGImageUpload(event, true)" />
+              </label>
+              <label class="photo-capture-btn" style="justify-content:center;">
+                🖼️ Galeriden Yükle
+                <input type="file" accept="image/*" style="display:none;" onchange="handleECGImageUpload(event, true)" />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -2630,9 +2647,24 @@ function rotatePhotoImage() {
   drawPhotoCanvas();
 }
 
-function handleECGImageUpload(ev) {
+function handleAiButtonClick() {
+  if (!pBaseDataUrl) {
+    const picker = document.getElementById("aiSourcePicker");
+    picker.style.display = (picker.style.display === "flex") ? "none" : "flex";
+    return;
+  }
+  runAiEcgAnalysis();
+}
+
+function hideAiSourcePicker() {
+  const picker = document.getElementById("aiSourcePicker");
+  if (picker) picker.style.display = "none";
+}
+
+function handleECGImageUpload(ev, autoRunAi = false) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  hideAiSourcePicker();
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
@@ -2649,10 +2681,14 @@ function handleECGImageUpload(ev) {
       renderRotatedBuffer();
       drawPhotoCanvas();
       updatePhotoMeasurements();
+      if (autoRunAi) {
+        runAiEcgAnalysis();
+      }
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
+  ev.target.value = "";
 }
 
 let offscreenPhoto = document.createElement("canvas");
@@ -2834,7 +2870,7 @@ function updatePhotoMeasurements() {
 
 async function runAiEcgAnalysis() {
   if (!pBaseDataUrl) {
-    alert("Lütfen önce kamera ile fotoğraf çekin veya galeriden bir EKG görseli yükleyin.");
+    document.getElementById("aiSourcePicker").style.display = "flex";
     return;
   }
   const apiKey = document.getElementById("geminiApiKeyInput").value.trim();
