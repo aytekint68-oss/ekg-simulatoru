@@ -235,7 +235,7 @@
     min-height: 0;
     width: 100%;
   }
-  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
   .lead-toolbar {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
@@ -373,7 +373,7 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <h1>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü</h1>
         <span class="badge">v1.0</span>
-        <span class="badge">80 Ritim • 12 Derivasyon</span>
+        <span class="badge" id="rhythmCountBadge">80 Ritim • 12 Derivasyon</span>
       </div>
       <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">
         Hazırlayan ve Geliştiren: <strong style="color:var(--text-main);">Aytekin Topçu</strong>
@@ -540,7 +540,7 @@
 
 <script>
 const RHYTHMS = [
-  // 1. SİNÜS DÜĞÜMÜ RİTİMLERİ (7)
+  // 1. SİNÜS DÜĞÜMÜ RİTİMLERİ (9)
   { id:"nsr", cat:"Sinüs Düğümü Ritimleri", name:"Normal Sinüs Ritmi (NSR)", diff:"easy", hr:75, pr:160, qrs:86, reg:"Düzenli", spo2:99,
     type:"normal", rateTxt:"60–100 /dk", pTxt:"I, II, aVF'de pozitif; aVR'de negatif", prTxt:"120–200 ms", qrsTxt:"Dar (<120 ms)",
     leads12:"I, II, aVF ve V4–V6'da pozitif P ve dik QRS; aVR'de negatif P ve derin QS; V1'den V6'ya normal R dalgası progresyonu.",
@@ -559,6 +559,18 @@ const RHYTHMS = [
     desc:"Fizyolojik veya patolojik stres yanıtı olarak SA düğüm hızının 100/dk üzerine çıkması.",
     mech:"Sempatik aktivasyon artışına bağlı faz 4 diyastolik depolarizasyon hızlanması.",
     mgmt:"Altta yatan nedeni (ateş, hipovolemi, ağrı, anemi, PE, tirotoksikoz) tedavi edin." },
+  { id:"ist", cat:"Sinüs Düğümü Ritimleri", name:"Uygunsuz Sinüs Taşikardisi (IST)", diff:"medium", hr:118, pr:145, qrs:84, reg:"Düzenli", spo2:99,
+    type:"normal", rateTxt:"Dinlenimde >100 /dk", pTxt:"Normal sinüs P ekseni", prTxt:"120–200 ms", qrsTxt:"Dar (<120 ms)",
+    leads12:"I, II, aVF'de pozitif ve V1'de bifazik normal sinüs P dalgası morfolojisi; P-T birleşmesi olmadan kalıcı >100/dk hız.",
+    desc:"Sekonder bir neden (ateş, hipertiroidi, anemi, hipovolemi) olmaksızın istirahatte kalıcı >100/dk sinüs taşikardisi.",
+    mech:"SA düğüm içsel (intrinsik) hız artışı ve otonomik sempatovagal dengesizlik; sıklıkla genç kadınlarda görülür.",
+    mgmt:"Sekonder nedenler dışlandıktan sonra egzersiz rehabilitasyonu, İvabradin veya düşük doz beta-bloker." },
+  { id:"chronotropic_incomp", cat:"Sinüs Düğümü Ritimleri", name:"Kronotropik Yetersizlik (Efor Yanıtsız Sinüs)", diff:"hard", hr:58, pr:185, qrs:88, reg:"Düzenli (Yavaş)", spo2:96,
+    type:"normal", rateTxt:"Stres/Eforda <80 /dk", pTxt:"Düşük amplitüdlü sinüs P", prTxt:"120–200 ms", qrsTxt:"Dar (<120 ms)",
+    leads12:"Normal sinüs P eksenine rağmen metabolik gereksinim veya efor sırasında R-R aralıklarının kısalmaması ve sabit yavaş hız.",
+    desc:"Kalbin artan metabolik ihtiyaca veya egzersize uygun kalp hızı artışı ile yanıt verememesi.",
+    mech:"SA düğüm beta-adrenerjik reseptör duyarsızlaşması, erken evre hasta sinüs sendromu veya aşırı negatif kronotrop ilaç etkisi.",
+    mgmt:"Beta-bloker/ivabradin/amiodaron dozlarını gözden geçirin; semptomatik olgularda hız yanıtlı (DDDR/AAIR) pacemaker değerlendirin." },
   { id:"sarr", cat:"Sinüs Düğümü Ritimleri", name:"Solunumsal Sinüs Aritmisi", diff:"medium", hr:72, pr:160, qrs:86, reg:"Düzensiz (Fazik)", spo2:99,
     type:"sinus_arr", rateTxt:"60–100 /dk (Değişken)", pTxt:"Morfolojisi tüm derivasyonlarda sabit", prTxt:"120–200 ms (Sabit)", qrsTxt:"Dar (<120 ms)",
     leads12:"12 derivasyonun tamamında P dalgası şekli ve PR aralığı birebir sabit kalırken yalnızca P-P ve R-R aralıkları solunumla değişir.",
@@ -584,7 +596,7 @@ const RHYTHMS = [
     mech:"SA düğüm ve atriyal miyokardın dejeneratif fibrozu.",
     mgmt:"Taşikardi kontrolü için ilaç başlanabilmesi adına çoğunlukla kalıcı pacemaker gerekir." },
 
-  // 2. ATRİYAL RİTİMLER & SVT ALT TİPLERİ (11)
+  // 2. ATRİYAL RİTİMLER & SVT ALT TİPLERİ (17)
   { id:"pac", cat:"Atriyal Ritimler & SVT", name:"İzole Erken Atriyal Kasılma (PAC)", diff:"easy", hr:78, pr:155, qrs:86, reg:"Erken Atımlı", spo2:99,
     type:"pac", rateTxt:"Temel hız ± erken atım", pTxt:"Erken ve aksı farklı (P')", prTxt:"120–200 ms", qrsTxt:"Dar (<120 ms)",
     leads12:"Erken atımda P' dalgası odağın yerine göre II, III, aVF veya V1'de farklı polarite gösterir; QRS normal morfolojisini korur.",
@@ -609,6 +621,12 @@ const RHYTHMS = [
     desc:"En az 3 farklı P dalgası morfolojisi ve düzensiz R-R aralıklarıyla seyreden >100/dk taşikardi.",
     mech:"Şiddetli hipoksi, hiperkapni ve teofilin/beta-agonist kullanımına bağlı tetiklenen aktivite.",
     mgmt:"Kardiyoversiyon etkisizdir! Oksijenizasyonu düzeltin, elektrolitleri (Mg/K) yerine koyun." },
+  { id:"fat", cat:"Atriyal Ritimler & SVT", name:"Fokal Atriyal Taşikardi (FAT — Ektopik P')", diff:"medium", hr:146, pr:145, qrs:86, reg:"Düzenli", spo2:96,
+    type:"fat", rateTxt:"130–220 /dk", pTxt:"Anormal eksenli P' + İzoelektrik hat", prTxt:"120–180 ms", qrsTxt:"Dar (<120 ms)",
+    leads12:"Sinüs P'den farklı polariteye sahip P' dalgaları (ör. I/aVL'de negatif veya V1'de pozitif) ve P' dalgaları arasında düz izoelektrik bazal çizgi.",
+    desc:"SA düğüm dışındaki tek bir ektopik atriyal odaktan hızlı ve düzenli uyarı çıkmasıyla oluşan SVT.",
+    mech:"Artmış otomatiklik, tetiklenen aktivite veya mikro-reentry; başlangıçta 'warm-up' (hızlanma) fenomeni gösterebilir.",
+    mgmt:"Beta-blokerler, diltiazem/verapamil veya Sınıf Ic/III antiaritmikler; dirençli olgularda kateter ablasyonu." },
   { id:"afib_brady", cat:"Atriyal Ritimler & SVT", name:"Atriyal Fibrilasyon — Düşük Ventrikül Yanıtlı (Yavaş AF)", diff:"medium", hr:42, pr:0, qrs:88, reg:"Tam Düzensiz (Yavaş)", spo2:94,
     type:"afib", rateTxt:"<60 /dk (35–55 /dk Düzensiz)", pTxt:"Yok (Fibrilatuvar f dalgaları)", prTxt:"Ölçülemez", qrsTxt:"Dar (<120 ms)",
     leads12:"V1'de ince/kaba f dalgaları eşliğinde tüm derivasyonlarda 5 büyük kareden uzun, düzensiz R-R aralıkları.",
@@ -645,6 +663,12 @@ const RHYTHMS = [
     desc:"AV düğüm içindeki hızlı ve yavaş yolaklar arasındaki mikro-reentry döngüsüne bağlı ani taşikardi.",
     mech:"Ani başlayıp ani sonlanan (paroksismal), çok düzenli dar kompleksli taşikardi.",
     mgmt:"Vagal manevralar (modifiye Valsalva), yanıt yoksa Adenozin 6 mg → 12 mg hızlı IV puşe." },
+  { id:"orthodromic_avrt", cat:"Atriyal Ritimler & SVT", name:"Ortovdromik AVRT (ST Segmentinde Retrograd P)", diff:"hard", hr:188, pr:0, qrs:86, reg:"Tam Düzenli", spo2:94,
+    type:"orthodromic_avrt", rateTxt:"160–240 /dk", pTxt:"ST segmentinde retrograd P (RP >70 ms)", prTxt:"Kısa RP (<PR)", qrsTxt:"Dar (<120 ms)",
+    leads12:"QRS bitiminden 70–120 ms sonra ST segmenti içinde çentik oluşturan retrograd P dalgası ve yüksek hızda yaygın ST depresyonu.",
+    desc:"İmpulsun AV düğümden normal (dar QRS) inip aksesuar yoldan retrograd atriyumlara döndüğü makroreentran SVT.",
+    mech:"Sinüs ritminde delta dalgası görülmeyebilir ('gizli' aksesuar yol); AVNRT'den farkı retrograd P'nin QRS'ten ayrı seçilmesidir.",
+    mgmt:"Vagal manevralar veya IV Adenozin akut atağı sonlandırır; kesin tedavi aksesuar yol kateter ablasyonudur." },
   { id:"wpw", cat:"Atriyal Ritimler & SVT", name:"Wolff-Parkinson-White (WPW) — Pre-eksitasyon", diff:"medium", hr:82, pr:105, qrs:134, reg:"Düzenli", spo2:98,
     type:"wpw", rateTxt:"60–100 /dk (Sinüs)", pTxt:"Normal sinüs P", prTxt:"Kısa (<120 ms)", qrsTxt:"Geniş + Delta Dalgası",
     leads12:"I, II, aVL ve V4–V6'da belirgin pozitif Delta dalgası (slurred upstroke); III ve V1'de negatif delta dalgası pseudoinfarktüs taklit edebilir.",
@@ -676,7 +700,7 @@ const RHYTHMS = [
     mech:"Ventriküller tamamen aksesuar yoldan uyarıldığı için VT ile birebir karışabilen geniş QRS oluşur.",
     mgmt:"Aksi kanıtlanana kadar VT gibi tedavi edin; Prokainamid veya senkronize kardiyoversiyon." },
 
-  // 3. KAVŞAK (JUNCTIONAL) RİTİMLER (4)
+  // 3. KAVŞAK (JUNCTIONAL) RİTİMLER (5)
   { id:"junc_escape", cat:"Kavşak (Junctional) Ritimler", name:"Kavşak Kaçış Ritmi", diff:"medium", hr:48, pr:0, qrs:86, reg:"Düzenli", spo2:96,
     type:"junctional", rateTxt:"40–60 /dk", pTxt:"Yok / Retrograd ters P", prTxt:"<120 ms veya Yok", qrsTxt:"Dar (<120 ms)",
     leads12:"Retrograd P varsa II, III ve aVF'de negatif (ters), aVR'de ise pozitiftir; QRS tüm derivasyonlarda dardır.",
@@ -695,6 +719,12 @@ const RHYTHMS = [
     desc:"AV kavşak dokusundan kaynaklanan, hızı 100/dk üzerindeki fokal taşikardi.",
     mech:"Anormal otomatikliğe bağlıdır; adenozine genellikle kalıcı yanıt vermez.",
     mgmt:"Beta-bloker veya amiodaron düşünülebilir; altta yatan toksisite/iskemi düzeltilmelidir." },
+  { id:"isorhythmic_avd", cat:"Kavşak (Junctional) Ritimler", name:"İzorritmik AV Dissosiyasyon", diff:"hard", hr:74, pr:0, qrs:86, reg:"Düzenli (Kayan P)", spo2:98,
+    type:"isorhythmic_avd", rateTxt:"Atriyal ≈ Ventriküler (60–100 /dk)", pTxt:"QRS içine girip çıkan sinüs P", prTxt:"Sürekli değişken", qrsTxt:"Dar (<120 ms)",
+    leads12:"II ve V1'de sinüs P dalgalarının QRS kompleksinin hemen önüne yaklaşıp içine gizlendiği ve tekrar arkasından çıktığı ritim.",
+    desc:"SA düğüm ve AV kavşak pacemaker'larının neredeyse aynı hızda bağımsız olarak ateşlendiği dissosiyasyon türü.",
+    mech:"Tam AV bloktan farklı olarak iletim bozukluğu yoktur; kavşak hızı hafif arttığı veya sinüs yavaşladığı için iki odak senkronize yarışır.",
+    mgmt:"Genellikle benigndir; vagal tonus artışı veya digoksin/anestezik etkisine bağlıdır, pacemaker gerektirmez." },
   { id:"pjc", cat:"Kavşak (Junctional) Ritimler", name:"Erken Kavşak Kasılması (PJC)", diff:"medium", hr:76, pr:160, qrs:86, reg:"Erken Atımlı", spo2:99,
     type:"pjc", rateTxt:"Temel hız ± erken atım", pTxt:"Erken atımda P yok/ters", prTxt:"Normal (sinüs atımlarında)", qrsTxt:"Dar (<120 ms)",
     leads12:"Erken dar QRS atımında II, III, aVF'de ters P veya P yokluğu; sinüs atımlarıyla aynı QRS morfolojisi.",
@@ -702,7 +732,7 @@ const RHYTHMS = [
     mech:"Ektopik kavşak odağının erken deşarjı.",
     mgmt:"İzole PJC'ler genellikle benigndir; sıklaşırsa elektrolit ve ilaç gözden geçirilir." },
 
-  // 4. VENTRİKÜLER RİTİMLER & ALT ÇEŞİTLERİ (11)
+  // 4. VENTRİKÜLER RİTİMLER & ALT ÇEŞİTLERİ (16)
   { id:"pvc_iso", cat:"Ventriküler Ritimler & Aritmiler", name:"İzole Unifokal VES (PVC)", diff:"easy", hr:75, pr:160, qrs:148, reg:"Erken Geniş Atımlı", spo2:98,
     type:"pvc_iso", rateTxt:"Temel hız ± erken VES", pTxt:"VES öncesinde P yok", prTxt:"Yok (VES'te)", qrsTxt:"Geniş (>120 ms) + Ters T",
     leads12:"V1'de pozitifse (RBBB benzeri) sol ventrikül, V1'de negatifse (LBBB benzeri) sağ ventrikül çıkış yolu kökenini gösterir.",
@@ -757,12 +787,24 @@ const RHYTHMS = [
     desc:"Ventriküllerden kaynaklanan, tüm QRS komplekslerinin aynı şekilde ve geniş olduğu hayatı tehdit eden aritmi.",
     mech:"Eski skar dokusu çevresinde makro-reentry devresi.",
     mgmt:"Nabızsızsa DERHAL Defibrilasyon + KPR! Nabızlı ve anstabilse Senkronize Kardiyoversiyon; stabilse Amiodaron." },
+  { id:"rvot_vt", cat:"Ventriküler Ritimler & Aritmiler", name:"RVOT Kökenli İdiyopatik VT (LBBB + İnferiyor Aks)", diff:"hard", hr:166, pr:0, qrs:146, reg:"Düzenli", spo2:92,
+    type:"rvot_vt", rateTxt:"140–190 /dk", pTxt:"AV dissosiyasyon", prTxt:"Yok", qrsTxt:"Geniş (LBBB + II, III, aVF Pozitif)",
+    leads12:"V1–V3'te derin geniş QS (LBBB paterni) ile birlikte II, III ve aVF'de yüksek monofazik R dalgaları (inferiyor eksen) tipiktir.",
+    desc:"Sağ ventrikül çıkış yolundan (RVOT) kaynaklanan, yapısal olarak normal kalpli gençlerde egzersizle tetiklenen VT.",
+    mech:"cAMP aracılı tetiklenen aktivite (EAD/DAD); adenozin veya verapamil ile sonlanabilen nadir VT tipidir.",
+    mgmt:"Akut atakta beta-bloker, verapamil veya adenozin; kesin tedavisi yüksek başarı oranlı kateter ablasyonudur." },
   { id:"tdp", cat:"Ventriküler Ritimler & Aritmiler", name:"Polimorfik VT / Torsades de Pointes (TdP)", diff:"hard", hr:215, pr:0, qrs:168, reg:"Düzensiz (Dönen Eksen)", spo2:80,
     type:"tdp", rateTxt:"150–300 /dk", pTxt:"Yok", prTxt:"Yok", qrsTxt:"İzoelektrik hat etrafında bükülen",
     leads12:"12 derivasyonda QRS komplekslerinin izoelektrik çizgi etrafında 180° dönerek amplitüd büyütüp küçülttüğü tipik 'noktaların bükülmesi' görünümü.",
     desc:"Uzun QT zemininde gelişen, QRS amplitüd ve ekseninin sinüzoidal olarak dönüp büküldüğü polimorfik VT.",
     mech:"Erken ard-depolarizasyonlar (EAD) ve repolarizasyon dispersiyonu.",
     mgmt:"1–2 g IV Magnezyum Sülfat! Anstabilse defibrilasyon; edinilmiş uzun QT'de izoproterenol/overdrive pacing." },
+  { id:"cpvt", cat:"Ventriküler Ritimler & Aritmiler", name:"Katekolaminerjik Polimorfik VT (CPVT)", diff:"hard", hr:192, pr:0, qrs:150, reg:"Düzensiz (Adrenerjik)", spo2:84,
+    type:"bidir_vt", rateTxt:"160–240 /dk", pTxt:"Yok", prTxt:"Yok", qrsTxt:"Polimorfik / Bidireksiyonel Geniş QRS",
+    leads12:"İstirahatte normal QTc'li sinüs ritmi varken kalp hızı 120–130/dk üzerine çıktığında polimorfik veya bidireksiyonel VT gelişimi.",
+    desc:"Fiziksel egzersiz veya akut emosyonel stres sırasında adrenerjik deşarjla tetiklenen kalıtsal ölümcül aritmi.",
+    mech:"RYR2 veya CASQ2 gen mutasyonlarına bağlı sarkoplazmik retikulumdan diyastolik kalsiyum sızıntısı ve gecikmiş ard-depolarizasyonlar.",
+    mgmt:"Yüksek doz non-selektif beta-bloker (Nadolol), Flekainid, sol kardiyak sempatik denervasyon ve ICD." },
   { id:"bidir_vt", cat:"Ventriküler Ritimler & Aritmiler", name:"Bidireksiyonel Ventriküler Taşikardi", diff:"hard", hr:168, pr:0, qrs:148, reg:"Düzenli (Alternan Eksen)", spo2:86,
     type:"bidir_vt", rateTxt:"140–200 /dk", pTxt:"Yok (AV dissosiyasyon)", prTxt:"Yok", qrsTxt:"Geniş, Atımdan Atıma Pozitif/Negatif",
     leads12:"Özellikle ekstremite derivasyonlarında (I, II, III, aVF) ve V1'de her vuruşta QRS aksının +180° ters döndüğü nadir patognomonik patern.",
@@ -788,7 +830,7 @@ const RHYTHMS = [
     mech:"Çoklu kaotik ventriküler reentry dalgacıkları.",
     mgmt:"ACİL DEFİBRİLASYON (Bifazik 200 J) + Kesintisiz Yüksek Kaliteli KPR + Adrenalin/Amiodaron." },
 
-  // 5. İLETİM BLOKLARI, DAL BLOKLARI & PACEMAKER (9)
+  // 5. İLETİM BLOKLARI, DAL BLOKLARI & PACEMAKER (20)
   { id:"avb1", cat:"İletim Blokları & Pacemaker", name:"1. Derece AV Blok", diff:"easy", hr:70, pr:260, qrs:88, reg:"Düzenli", spo2:98,
     type:"avb1", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"Uzamış (>200 ms, Sabit)", qrsTxt:"Dar (<120 ms)",
     leads12:"Özellikle II ve V1'de en net ölçülen, 5 küçük kareden (>200 ms) uzun ancak tüm vuruşlarda sabit PR aralığı.",
@@ -825,6 +867,12 @@ const RHYTHMS = [
     desc:"Atriyumlardan ventriküllere hiçbir uyarının geçmediği, P ve QRS'lerin tamamen bağımsız attığı blok.",
     mech:"Tam AV dissosiyasyon; P-P aralıkları kendi içinde, R-R aralıkları kendi içinde düzenlidir.",
     mgmt:"Atropin infranodal tam blokta etkisizdir! Acil transkutanöz pacing ve kalıcı pacemaker gerekir." },
+  { id:"inc_rbbb", cat:"İletim Blokları & Pacemaker", name:"İnkomplet Sağ Dal Bloğu (İnkomplet RBBB)", diff:"medium", hr:76, pr:160, qrs:108, reg:"Düzenli", spo2:99,
+    type:"inc_rbbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"100–119 ms (V1 rSR')",
+    leads12:"V1 ve V2'de rSR' paterni ile I, V6'da sığ terminal S dalgası bulunur; ancak QRS süresi 120 ms sınırının altındadır (100–119 ms).",
+    desc:"Sağ His dalında tam blok olmaksızın kısmi iletim gecikmesine bağlı rSR' paterni.",
+    mech:"Genç bireylerde normal varyant olabileceği gibi atriyal septal defekt (ASD) veya sağ ventrikül hacim yüklenmesinde de görülür.",
+    mgmt:"Asemptomatik gençlerde tedavi gerekmez; üfürüm veya dispne varsa ekokardiyografi önerilir." },
   { id:"rbbb", cat:"İletim Blokları & Pacemaker", name:"Sağ Dal Bloğu (RBBB)", diff:"medium", hr:74, pr:165, qrs:144, reg:"Düzenli", spo2:98,
     type:"rbbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Geniş (≥120 ms, V1 rSR')",
     leads12:"V1 ve V2'de tipik rSR' ('tavşan kulağı' M şekli) ve T inversiyonu; lateral derivasyonlarda (I, aVL, V5, V6) geniş, künt (slurred) S dalgası.",
@@ -837,6 +885,12 @@ const RHYTHMS = [
     desc:"Sol His dalı (anterior ve posterior fasiküller) iletiminin kesintiye uğramasıyla sol ventrikülün sağdan sola geç uyarılması.",
     mech:"Septal depolarizasyon sağdan sola ters döner (I, V5–V6'da septal Q kaybolur) ve sol ventrikül geç depolarize olarak geniş çentikli R oluşturur.",
     mgmt:"Yeni gelişen LBBB yüksek riskli akut koroner sendrom eşdeğeridir; iskemi değerlendirmesinde Sgarbossa / Smith-modifiye Sgarbossa kriterleri kullanılır." },
+  { id:"ivcd", cat:"İletim Blokları & Pacemaker", name:"Non-Spesifik İntraventriküler İletim Gecikmesi (IVCD)", diff:"hard", hr:74, pr:170, qrs:134, reg:"Düzenli", spo2:97,
+    type:"ivcd", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Geniş (≥110–120 ms, Atipik)",
+    leads12:"QRS süresi ≥110–120 ms uzamış ve çentiklenmiştir ancak ne V1'de tipik RBBB (rSR') ne de I/V6'da tipik LBBB monofazik R kriterlerini karşılar.",
+    desc:"Purkinje ağı veya ventriküler miyokard içindeki yaygın iletim yavaşlamasına bağlı atipik QRS genişlemesi.",
+    mech:"Kardiyomiyopati, miyokardiyal fibrozis, antiaritmik ilaç etkisi veya sol ventrikül hipertrofisine sekonder yaygın iletim gecikmesi.",
+    mgmt:"Altta yatan yapısal kalp hastalığı açısından ekokardiyografi ile değerlendirin." },
   { id:"trifasc", cat:"İletim Blokları & Pacemaker", name:"Trifasiküler Blok (1. Derece AV Blok + LBBB)", diff:"hard", hr:68, pr:265, qrs:154, reg:"Düzenli", spo2:96,
     type:"trifasc", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"Uzamış (>200 ms, Sabit)", qrsTxt:"Geniş (≥120 ms, LBBB Paterni)",
     leads12:"12 derivasyonda uzamış PR aralığı (>200 ms) ile birlikte V1–V3'te derin geniş QS ve I, aVL, V5–V6'da çentikli monofazik R (LBBB) görülür.",
@@ -873,6 +927,18 @@ const RHYTHMS = [
     desc:"Pacemaker elektrik uyarısı verdiği halde miyokardın depolarize olamaması (non-capture) durumu.",
     mech:"Elektrot yer değiştirmesi (dislodgement), miyokard iskemisi, hiperkalemi veya pil tükenmesi.",
     mgmt:"Pacemaker çıkış voltajını (output) artırın, hiperkalemi/iskemiyi düzeltin ve transkutanöz pacing hazırlayın." },
+  { id:"pace_undersense", cat:"İletim Blokları & Pacemaker", name:"Pacemaker Algılama Kusuru (Undersensing)", diff:"hard", hr:84, pr:160, qrs:138, reg:"Düzensiz (Uygunsuz Spike)", spo2:95,
+    type:"pace_undersense", rateTxt:"Değişken", pTxt:"Sinüs P mevcut", prTxt:"Değişken", qrsTxt:"QRS / T Üzerine Düşen Spike!",
+    leads12:"Hastanın kendi doğal QRS kompleksleri mevcut olmasına rağmen pacemaker'ın bunları algılayamayıp T dalgası veya ST segmenti üzerine spike atması.",
+    desc:"Pacemaker'ın kalbin kendi intrinsik elektriksel aktivitesini göremediği için sabit hızda körlemesine uyarı vermesi.",
+    mech:"Düşük R dalgası amplitüdü, elektrot fibrozisi veya sensitivity eşiğinin çok yüksek ayarlanması; T dalgası üzerine düşen spike VF tetikleyebilir.",
+    mgmt:"Pacemaker sensitivity değerini (mV) düşürerek duyarlılığı artırın; elektrot pozisyonunu kontrol edin." },
+  { id:"pace_oversense", cat:"İletim Blokları & Pacemaker", name:"Pacemaker Aşırı Algılama (Oversensing — Duraklamalı)", diff:"hard", hr:38, pr:160, qrs:154, reg:"Duraklamalı (Spike Yok)", spo2:91,
+    type:"pace_oversense", rateTxt:"Düşük (<45 /dk)", pTxt:"Yok / Kaçış", prTxt:"Yok", qrsTxt:"Beklenen Yerde Spike Yok!",
+    leads12:"Programlanan kaçış aralığı dolmasına rağmen hiçbir pacemaker spike'ı görülmeyen uzun izoelektrik duraklamalar.",
+    desc:"Pacemaker'ın pektoral kas miyopotansiyellerini, T dalgasını veya dış elektromanyetik sinyali QRS sanarak uyarımı baskılaması.",
+    mech:"Aşırı hassas (düşük mV) sensitivity ayarı veya lead izolasyon hasarı sonucu cihaz kendini inhibe eder.",
+    mgmt:"Acil durumlarda mıknatıs (magnet) uygulayarak cihazı asenkron (VOO/DOO) moda alın ve sensitivity eşiğinin yükseltilmesini sağlayın." },
   { id:"pace_aai", cat:"İletim Blokları & Pacemaker", name:"Atriyal Pacemaker Ritmi (AAI)", diff:"medium", hr:70, pr:165, qrs:88, reg:"Düzenli", spo2:98,
     type:"pace_aai", rateTxt:"Programlı Hız (70 /dk)", pTxt:"Pacer spike + P dalgası", prTxt:"120–200 ms", qrsTxt:"Dar (Doğal iletim)",
     leads12:"12 derivasyonda P dalgasının hemen önünde keskin dikey pacemaker spike'ı; ardından doğal dar QRS kompleksi.",
@@ -886,7 +952,7 @@ const RHYTHMS = [
     mech:"Sağ ventrikül apeksinden yapılan uyarım miyokard üzerinden yayıldığı için geniş QRS oluşturur.",
     mgmt:"Failure to capture (spike var QRS yok) veya oversensing bulguları açısından değerlendirin." },
 
-  // 6. İSKEMİ & AKUT KORONER SENDROM ALT GRUPLARI (10)
+  // 6. İSKEMİ & AKUT KORONER SENDROM ALT GRUPLARI (12)
   { id:"stemi_ant_sept", cat:"İskemi & Akut Koroner Sendromlar", name:"Akut Anteroseptal STEMI (V1–V4)", diff:"medium", hr:92, pr:160, qrs:94, reg:"Düzenli", spo2:94,
     type:"stemi_ant_sept", rateTxt:"60–110 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Normal + Yüksek J noktası",
     leads12:"V1, V2, V3 ve V4 derivasyonlarında belirgin konveks ST segment elevasyonu; inferiyor derivasyonlarda (II, III, aVF) resiprokal ST çökmesi.",
@@ -905,6 +971,12 @@ const RHYTHMS = [
     desc:"Sağ koroner arter (RCA %80) veya sirkumfleks arter (LCx %20) oklüzyonuna bağlı alt duvar infarktüsü.",
     mech:"İnferiyor miyokard hasarı; sağ ventrikül tutulumunu dışlamak için V4R çekilmelidir.",
     mgmt:"ACİL reperfüzyon! Sağ ventrikül infarktüsü eşlik ediyorsa nitratlardan kaçının, IV sıvı yüklemesi yapın." },
+  { id:"stemi_rv", cat:"İskemi & Akut Koroner Sendromlar", name:"Sağ Ventrikül İnfarktüsü (İnferiyor STEMI + V1 Elevasyonu)", diff:"hard", hr:56, pr:175, qrs:92, reg:"Düzenli (Bradikardik)", spo2:93,
+    type:"stemi_rv", rateTxt:"45–80 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"III > II ST↑ ve V1 ST↑ / V2 ST↓",
+    leads12:"İnferiyor derivasyonlarda (ST elevasyonu III > II) + V1'de izole ST elevasyonu ve V2'de belirgin resiprokal ST depresyonu (sağ prekordiyal V4R'de ≥1 mm ST↑).",
+    desc:"Proksimal sağ koroner arter (RCA) tıkanmasına bağlı sağ ventrikül serbest duvar infarktüsü.",
+    mech:"Sağ ventrikül ön yük (preload) bağımlı hale gelir; hipotansiyon, boyun venöz dolgunluğu ve temiz akciğer alanları triadına yol açar.",
+    mgmt:"NİTRATLAR VE DİÜRETİKLER KONTRENDİKEDİR (şiddetli hipotansiyon yaratır)! İzotonik sıvı yüklemesi ve acil Primer PCI." },
   { id:"stemi_lat", cat:"İskemi & Akut Koroner Sendromlar", name:"Akut Yüksek Lateral STEMI (I, aVL, V5–V6)", diff:"hard", hr:86, pr:160, qrs:92, reg:"Düzenli", spo2:95,
     type:"stemi_lat", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Normal + I, aVL ST↑",
     leads12:"Yüksek lateral I ve aVL (ve V5–V6)'da ST elevasyonu; inferiyor II, III ve özellikle aVF'de belirgin resiprokal ST depresyonu.",
@@ -935,9 +1007,15 @@ const RHYTHMS = [
     desc:"Göğüs ağrısı geçtikten sonra bile görülebilen, kritik proksimal LAD darlığının habercisi olan sendrom.",
     mech:"Kritik LAD stenozunda reperfüzyon sonrası miyokardiyal ödem/sersemleme (stunning).",
     mgmt:"KESİNLİKLE EFOR TESTİ YAPILMAZ (ani geniş anterior MI ve arrest tetikler)! Erken invaziv anjiyografi gerekir." },
+  { id:"lmca_ischemia", cat:"İskemi & Akut Koroner Sendromlar", name:"Sol Ana Koroner (LMCA) İskemisi (aVR + V1 ST↑)", diff:"hard", hr:106, pr:165, qrs:92, reg:"Düzenli", spo2:92,
+    type:"lmca_ischemia", rateTxt:"80–130 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"aVR > V1 ST↑ + ≥7 Der. ST↓",
+    leads12:"aVR ve V1'de ST segment elevasyonu (aVR > V1) ile birlikte I, II, aVL, aVF ve V3–V6 dahil ≥7 derivasyonda yaygın horizontal ST depresyonu.",
+    desc:"Sol ana koroner arter (LMCA) veya ağır üç damar hastalığına bağlı global subendokardiyal iskemi paterni.",
+    mech:"Bazal interventriküler septumun transmural hasarı aVR'ye doğru yönelen yaralanma vektörü oluşturur.",
+    mgmt:"Yüksek mortaliteli acil tablodur; P2Y12 yüklemesi öncesi acil koroner anjiyografi ve cerrahi (CABG) / PCI konsültasyonu." },
   { id:"ischemia", cat:"İskemi & Akut Koroner Sendromlar", name:"Subendokardiyal İskemi / NSTEMI (Yaygın ST Depresyonu)", diff:"medium", hr:86, pr:160, qrs:88, reg:"Düzenli", spo2:96,
     type:"ischemia", rateTxt:"60–110 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Dar (<120 ms)",
-    leads12:"I, II, V3–V6'da horizontal veya aşağı eğimli (downsloping) ST çökmesi ve T negatifliği; aVR'de ≥1 mm ST elevasyonu sol ana koroner/3 damar hastalığı işaretidir.",
+    leads12:"I, II, V3–V6'da horizontal veya aşağı eğimli (downsloping) ST çökmesi ve T negatifliği.",
     desc:"Transmural olmayan (subendokardiyal) miyokard iskemisi veya NSTEMI ile uyumlu yaygın ST depresyonu.",
     mech:"Oksijen sunum-talep dengesizliği veya kısmi koroner trombüs.",
     mgmt:"Seri troponin ölçümü, ikili antiplatelet, antikoagülan ve erken invaziv strateji değerlendirmesi." },
@@ -947,6 +1025,52 @@ const RHYTHMS = [
     desc:"Eski transmural miyokard nekrozuna (skar dokusuna) işaret eden kalıcı patolojik Q dalgaları.",
     mech:"Elektriksel olarak sessiz skar dokusu nedeniyle karşı duvardaki vektörlerin baskın kaydı.",
     mgmt:"Kronik iskemik kalp hastalığı sekonder koruması (statin, beta-bloker, ACEi/ARB, antiplatelet)." },
+
+  // 7. YAPISAL KALP HASTALIKLARI, PERİKARD & PULMONER (7)
+  { id:"pericarditis", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Akut Perikardit (Evre I — Yaygın Konkav ST↑ & PR↓)", diff:"medium", hr:96, pr:165, qrs:86, reg:"Düzenli", spo2:97,
+    type:"pericarditis", rateTxt:"80–120 /dk", pTxt:"aVR'de PR elevasyonu / II'de PR↓", prTxt:"120–200 ms", qrsTxt:"Dar + Konkav (Eyer) ST↑",
+    leads12:"aVR ve V1 hariç neredeyse tüm derivasyonlarda (I, II, III, aVL, aVF, V2–V6) konkav (yukarı bakan) yaygın ST elevasyonu, PR segment depresyonu ve aVR'de PR elevasyonu.",
+    desc:"Perikard yapraklarının akut inflamasyonuna bağlı subepikardiyal miyokard iritasyonu.",
+    mech:"STEMI'den farklı olarak resiprokal ST çökmesi yoktur ve ST elevasyonu tek bir koroner arter sulama alanına uymaz.",
+    mgmt:"Yüksek doz NSAİİ (İbuprofen/Aspirin) + Kolşisin; pürülan/üremik nedenler ve tamponad dışlanmalıdır." },
+  { id:"ber", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Benign Erken Repolarizasyon (BER — J-Noktası Çentiği)", diff:"medium", hr:66, pr:160, qrs:88, reg:"Düzenli", spo2:99,
+    type:"ber", rateTxt:"55–85 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"J-Noktasında Balık Oltası Çentiği",
+    leads12:"Özellikle prekordiyal V2–V5 derivasyonlarında R dalgası inişinde tipik 'balık oltası' (fish-hook) J-noktası çentiklenmesi, konkav ST elevasyonu ve uzun simetrik T dalgaları.",
+    desc:"Sağlıklı genç bireylerde ve sporcularda sık görülen, akut anterior STEMI ve perikardit ile karışabilen normal EKG varyantı.",
+    mech:"Epikardiyal aksiyon potansiyeli çentiğinin belirginleşmesi; ST/T yükseklik oranı V6'da <0.25'tir (perikarditte >0.25).",
+    mgmt:"Asemptomatik gençlerde benign varyanttır; klinik göğüs ağrısı varsa seri EKG ve troponin ile STEMI dışlanır." },
+  { id:"lvh", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Sol Ventrikül Hipertrofisi (LVH + Strain Paterni)", diff:"medium", hr:72, pr:170, qrs:104, reg:"Düzenli", spo2:97,
+    type:"lvh", rateTxt:"60–100 /dk", pTxt:"Sol atriyal anormallik (V1 derin P)", prTxt:"120–200 ms", qrsTxt:"Dev Voltaj + Lateral Strain",
+    leads12:"Sokolow-Lyon kriteri (S V1 + R V5/V6 >35 mm, R aVL >11 mm) ile birlikte I, aVL, V5–V6'da asimetrik aşağı eğimli ST depresyonu ve T inversiyonu (LV strain).",
+    desc:"Kronik basınç veya hacim yüklenmesine (hipertansiyon, aort darlığı) bağlı sol ventrikül duvar kalınlaşması.",
+    mech:"Artmış sol ventrikül kas kütlesi yüksek QRS voltajına ve subendokardiyal repolarizasyon gecikmesine (strain) yol açar.",
+    mgmt:"Ekokardiyografi ile doğrulama ve altta yatan hipertansiyon veya kapak hastalığının tedavisi." },
+  { id:"rvh", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Sağ Ventrikül Hipertrofisi (RVH — Sağ Aks & V1 Uzun R)", diff:"hard", hr:78, pr:165, qrs:94, reg:"Düzenli", spo2:94,
+    type:"rvh", rateTxt:"60–100 /dk", pTxt:"P Pulmonale (II'de sivri >2.5 mm)", prTxt:"120–200 ms", qrsTxt:"Sağ Aks (>+110°) + V1 R/S >1",
+    leads12:"Sağ aks sapması (>+110°), V1'de baskın R dalgası (R >7 mm veya R/S >1), V5–V6'da derin S dalgaları ve V1–V3'te sağ ventrikül strain (ST-T inversiyonu).",
+    desc:"Pulmoner hipertansiyon, kor pulmonale veya konjenital kalp hastalıklarına bağlı sağ ventrikül hipertrofisi.",
+    mech:"Sağ ventrikül elektriksel kuvvetlerinin sol ventriküle baskın hale gelmesi.",
+    mgmt:"Pulmoner hipertansiyon, KOAH, kronik tromboemboli ve sağ kalp fonksiyonlarının ekokardiyografik değerlendirmesi." },
+  { id:"pe_s1q3t3", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Akut Pulmoner Emboli (Sinüs Taşikardisi + S1Q3T3)", diff:"hard", hr:124, pr:155, qrs:92, reg:"Düzenli (Taşikardik)", spo2:87,
+    type:"pe_s1q3t3", rateTxt:"105–145 /dk", pTxt:"Sivri P (P pulmonale)", prTxt:"120–200 ms", qrsTxt:"I'de Derin S, III'te Q & Ters T",
+    leads12:"Sinüs taşikardisi eşliğinde I'de derin S dalgası, III'te patolojik Q ve negatif T (S1Q3T3) ile birlikte V1–V4 sağ prekordiyallerde eşzamanlı T dalgası inversiyonu.",
+    desc:"Akut pulmoner arter tıkanıklığına bağlı ani sağ ventrikül basınç yüklenmesi ve gerilmesi.",
+    mech:"Sağ ventrikül dilatasyonu ve interventriküler septumun sola kayması; anterior + inferiyor eşzamanlı T negatifliği yüksek PE spesifitesine sahiptir.",
+    mgmt:"Wells/PERC skorlaması, D-dimer / BT Pulmoner Anjiyografi, antikoagülasyon ve masif PE'de sistemik tromboliz." },
+  { id:"hcm", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Hipertrofik Kardiyomiyopati (HCM — Hançer Q & Dev Ters T)", diff:"hard", hr:68, pr:165, qrs:98, reg:"Düzenli", spo2:97,
+    type:"hcm", rateTxt:"55–90 /dk", pTxt:"Biatriyal genişleme", prTxt:"120–200 ms", qrsTxt:"Dar Derin Q + Dev Negatif T",
+    leads12:"Lateral ve inferiyor derivasyonlarda (I, aVL, V5–V6, II, III, aVF) dar (<40 ms) ve derin 'hançer benzeri' (dagger-like) septal Q dalgaları ile prekordiyalde dev negatif T dalgaları.",
+    desc:"Asimetrik septal veya apikal miyokard hipertrofisiyle seyreden kalıtsal sarkomerik kardiyomiyopati.",
+    mech:"Hipertrofik interventriküler septumun güçlü erken soldan sağa depolarizasyonu dar derin Q dalgaları oluşturur.",
+    mgmt:"Ani kardiyak ölüm risk stratifikasyonu (ICD değerlendirmesi), beta-bloker/verapamil ve rekabetçi spor kısıtlaması." },
+  { id:"tamponade", cat:"Yapısal Kalp, Perikard & Pulmoner", name:"Perikardiyal Tamponad (Düşük Voltaj + Elektriksel Alternans)", diff:"hard", hr:128, pr:155, qrs:84, reg:"Düzenli (Alternan Voltaj)", spo2:90,
+    type:"tamponade", rateTxt:"110–145 /dk", pTxt:"Sinüs taşikardisi", prTxt:"120–200 ms", qrsTxt:"Düşük Voltaj + R-R Alternansı",
+    leads12:"Ekstremite derivasyonlarında <5 mm, prekordiyallerde <10 mm düşük QRS voltajı ile birlikte her atımda R dalgası yüksekliğinin bir büyük bir küçük değişmesi (elektriksel alternans).",
+    desc:"Perikard boşluğunda sıvı birikimine bağlı kalbin sıvı içinde sarkaç gibi sallanması (swinging heart) ve diyastolik doluş kısıtlılığı.",
+    mech:"Sıvı katmanının yalıtım etkisi düşük voltaj oluştururken kalbin mekanik salınımı QRS eksen ve amplitüdünde atımdan atıma değişim yaratır.",
+    mgmt:"ACİL ekokardiyografi eşliğinde perikardiyosentez ve IV sıvı desteği." },
+
+  // 8. ELEKTROLİT, KANALOPATİ, TOKSİKOLOJİ & ARREST (16)
   { id:"digoxin_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Digoksin Toksisitesi (Salvador Dali ST Çökmesi + VES)", diff:"hard", hr:58, pr:220, qrs:92, reg:"Düzensiz (VES'li)", spo2:96,
     type:"digoxin_tox", rateTxt:"50–70 /dk (VES'li)", pTxt:"Normal / Yavaş sinüs P", prTxt:"Uzamış (>200 ms)", qrsTxt:"Dar + Kepçe (Scooped) ST + Kısa QT",
     leads12:"Özellikle lateral ve inferiyor derivasyonlarda (I, II, aVF, V4–V6) klasik 'Salvador Dali bıyığı' şeklinde aşağı sarkık kepçe (scooped/sagging) ST depresyonu, kısalmış QT aralığı, düz/bifazik T ve sık ventriküler ekstrasistoller.",
@@ -989,6 +1113,18 @@ const RHYTHMS = [
     desc:"T dalgasının düzleşmesi, ST segment depresyonu ve T dalgasını izleyen belirgin pozitif U dalgası.",
     mech:"Purkinje liflerinde repolarizasyon uzaması (psödo-uzun QT ve TdP riski).",
     mgmt:"Potasyum ve eşlik eden Magnezyum replasmanı." },
+  { id:"hyperca", cat:"Elektrolit, Kanalopati & Arrest", name:"Hiperkalsemi (Kısa QTc — ST Segmenti Yokluğu)", diff:"medium", hr:72, pr:170, qrs:88, reg:"Düzenli", spo2:98,
+    type:"sqts", rateTxt:"55–95 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Kısa QTc (<340 ms, ST Segmenti Yok)",
+    leads12:"Tüm derivasyonlarda izoelektrik ST segmentinin neredeyse tamamen kaybolduğu ve T dalgasının doğrudan QRS bitiminden (J noktasından) başladığı görünüm.",
+    desc:"Yüksek kalsiyum düzeylerinin miyokardiyal aksiyon potansiyeli plato (faz 2) süresini kısaltmasına bağlı QTc kısalması.",
+    mech:"Hücre dışı kalsiyum artışı kalsiyum kanallarının hızla inaktive olmasına ve repolarizasyonun erken başlamasına yol açar.",
+    mgmt:"Agresif IV izotonik salin hidrasyonu, kalsitonin/bisfosfonatlar ve malignite/hiperparatiroidi tedavisi." },
+  { id:"hypoca", cat:"Elektrolit, Kanalopati & Arrest", name:"Hipokalsemi (Uzun ST Segmentli QTc Uzaması)", diff:"medium", hr:70, pr:165, qrs:88, reg:"Düzenli", spo2:98,
+    type:"hypoca", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Uzun QTc (>480 ms — Düz Uzun ST)",
+    leads12:"12 derivasyonun tamamında T dalgası morfolojisi ve genişliği korunurken izoelektrik ST segmentinin belirgin uzamasına bağlı QTc uzaması.",
+    desc:"Düşük kalsiyum düzeylerinin faz 2 platosunu uzatmasıyla oluşan tipik ST segment uzaması.",
+    mech:"Hipokalemiden farklı olarak U dalgası belirgin değildir; uzamanın tamamı izoelektrik ST segmentindedir.",
+    mgmt:"Semptomatik olgularda IV Kalsiyum Glukonat ve eşlik eden hipomagnezemi/D vitamini eksikliğinin düzeltilmesi." },
   { id:"brugada", cat:"Elektrolit, Kanalopati & Arrest", name:"Brugada Sendromu Tip 1 (V1–V2 Koved ST)", diff:"hard", hr:74, pr:175, qrs:112, reg:"Düzenli", spo2:98,
     type:"brugada", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"rSR' + Koved ST-T",
     leads12:"Sağ prekordiyal V1 ve V2'de ≥2 mm kubbeli (coved) ST elevasyonu ve negatif T dalgası; diğer derivasyonlar tamamen normaldir!",
@@ -1019,6 +1155,12 @@ const RHYTHMS = [
     desc:"Vücut iç sıcaklığının 32°C altına düştüğü şiddetli hipotermide görülen karakteristik J-noktası defleksiyonu.",
     mech:"Epikardiyal ve endokardiyal Ito potasyum akımı farkına bağlı belirgin J dalgası; sıcaklık düştükçe boyu büyür.",
     mgmt:"Aktif iç ve dış ısıtma! <30°C'de miyokard VF'ye aşırı duyarlıdır; nazik hareket ettirin." },
+  { id:"pea", cat:"Elektrolit, Kanalopati & Arrest", name:"Nabızsız Elektriksel Aktivite (NEA / PEA)", diff:"medium", hr:32, pr:0, qrs:152, reg:"Organize (Nabız Yok!)", spo2:0,
+    type:"ivr", rateTxt:"Organize Ritim — Nabız 0!", pTxt:"Yok / Agonal", prTxt:"Yok", qrsTxt:"Geniş, Yavaş Agonal Kompleksler",
+    leads12:"12 derivasyonda organize elektriksel kompleksler (sıklıkla geniş ve yavaş agonal QRS) izlenmesine rağmen hastada santral nabız ve perfüzyon yoktur.",
+    desc:"Monitörde elektriksel aktivite görülmesine rağmen miyokardın mekanik pompalama yapamadığı kardiyak arrest ritmi.",
+    mech:"Elektromekanik dissosiyasyon; masif hipovolemi, hipoksi, tamponad, tansiyon pnömotoraks, masif PE veya hiperkalemiye bağlıdır.",
+    mgmt:"ŞOKLANAMAZ RİTİM! Defibrilasyon YAPILMAZ. Kesintisiz KPR + Adrenalin 1 mg IV + 4H-4T geri döndürülebilir nedenlerin tedavisi." },
   { id:"asystole", cat:"Elektrolit, Kanalopati & Arrest", name:"Asistoli (Ventriküler Durma / Düz Çizgi)", diff:"easy", hr:0, pr:0, qrs:0, reg:"Aktivite Yok", spo2:0,
     type:"asystole", rateTxt:"0 /dk", pTxt:"Yok", prTxt:"Yok", qrsTxt:"Yok",
     leads12:"12 derivasyonun tamamında elektriksel aktivite yokluğu (ince VF'yi dışlamak için en az iki dik derivasyon doğrulanır).",
@@ -1070,7 +1212,7 @@ let headIdx = 0;
 let simTime = 0;
 let beatCounter = 0;
 let nextBeatTime = 0.05;
-let nextAtrialPTime = 0.05; // Independent atrial SA-node pacemaker clock for 3rd-degree AV block
+let nextAtrialPTime = 0.05;
 let lastRWaveTime = -10;
 let pendingRWaveBeeps = [];
 
@@ -1092,6 +1234,8 @@ const canvas = document.getElementById("ecgCanvas");
 const ctx = canvas.getContext("2d");
 
 function init() {
+  document.getElementById("rhythmCountBadge").textContent = `${RHYTHMS.length} Ritim • 12 Derivasyon`;
+  document.getElementById("searchInput").placeholder = `Ritim, iskemi veya blok ara (${RHYTHMS.length} ritim)...`;
   renderRhythmList();
   selectRhythm(RHYTHMS[0].id);
   resizeCanvas();
@@ -1135,7 +1279,7 @@ function updateTopBadges() {
     btnFlow.classList.toggle("active", !isPaused);
     btnQuickFlow.textContent = isPaused ? "Kayan EKG Yap" : "Durdurulmuş (Kayan)";
     badge.textContent = isPaused
-      ? "12-Derivasyon Standart EKG • DURDURULDU"
+      ? "12-Derivasyon Standart EKG (4x2.5 sn) • DURDURULDU"
       : "12-Derivasyon Standart EKG • Tüm Derivasyonlar Kayan";
   }
   btnFreeze.classList.toggle("active", frozen);
@@ -1167,7 +1311,6 @@ function toggle12Fullscreen() {
     exit12Fullscreen();
     return;
   }
-  // Automatically switch to 12-lead mode if not already active
   if (!show12Leads) {
     show12Leads = true;
     document.getElementById("canvasWrapper").classList.add("mode-12");
@@ -1262,7 +1405,6 @@ function selectRhythm(id, hideName = false) {
   beatCounter = 0;
   pendingRWaveBeeps = [];
   nextBeatTime = simTime + 0.02;
-  // Offset independent atrial clock slightly so initial P wave doesn't falsely align with first escape QRS
   nextAtrialPTime = simTime + 0.24;
 
   document.getElementById("valHR").textContent = hideName ? "??? /dk" : (currentRhythm.hr ? `${currentRhythm.hr} atım/dk` : "0 atım/dk");
@@ -1294,7 +1436,6 @@ function gauss(t, mu, sigma, amp) {
   return amp * Math.exp(-0.5 * d * d);
 }
 
-// Asymmetric physiological T-wave (slow ascending limb, faster descending limb)
 function physioTWave(t, tCenter, tWidth, amp) {
   const dt = t - tCenter;
   const sigma = dt < 0 ? tWidth * 1.25 : tWidth * 0.85;
@@ -1302,7 +1443,6 @@ function physioTWave(t, tCenter, tWidth, amp) {
   return amp * Math.exp(-0.5 * d * d);
 }
 
-// High-precision P-QRS-ST-T-U synthesizer with exact PR, QRS duration, and ST-T coupling
 function synthesizeBeat(t0, opts) {
   const {
     pAmp = 0.14,
@@ -1323,24 +1463,24 @@ function synthesizeBeat(t0, opts) {
     scoopedST = false,
     osbornJ = false,
     epsilonWave = false,
+    prDepress = 0,
+    postRetroP = 0,
+    stDelay = 0,
     qtMult = 1.0,
     availRR = 0.85
   } = opts;
 
   const pCenter = 0.06;
-  const pSigma = 0.017; // P wave duration ~85-95 ms
-  // PR interval is measured from START of P wave to START of QRS complex
+  const pSigma = 0.017;
   const pStart = pCenter - 0.042;
   const effectivePR = Math.max(0.08, prSec);
   const qrsStart = (pAmp !== 0 || spikeP) ? (pStart + effectivePR) : 0.08;
 
   const qrsDurSec = Math.max(0.070, qrsMs / 1000);
-  const qrsCenter = qrsStart + qrsDurSec * 0.45;
   const qrsEnd = qrsStart + qrsDurSec;
 
-  // Compress QT slightly at high heart rates (Bazett-inspired physiological shortening)
   const qtScale = Math.min(1.0, Math.max(0.62, availRR / 0.78)) * qtMult;
-  const stDur = 0.085 * qtScale;
+  const stDur = (0.085 + stDelay) * qtScale;
   const tWidth = 0.036 * qtScale;
   const tCenter = qrsEnd + stDur + tWidth * 1.1;
   const uCenter = tCenter + tWidth * 2.4;
@@ -1348,7 +1488,6 @@ function synthesizeBeat(t0, opts) {
   const totalDur = Math.min(Math.max(availRR + 0.04, qrsEnd + 0.05), uCenter + 0.09);
   const nSamples = Math.ceil(SAMPLE_RATE * totalDur);
 
-  // Sigma values calibrated to exact QRS width
   const rSigma = Math.max(0.0085, qrsDurSec * 0.135);
   const qSigma = Math.max(0.0065, qrsDurSec * 0.095);
   const sSigma = Math.max(0.0075, qrsDurSec * 0.110);
@@ -1357,32 +1496,30 @@ function synthesizeBeat(t0, opts) {
     const dt = i / SAMPLE_RATE;
     let vp = 0, vq = 0, vst = 0, vt = 0, vu = 0, vm = 0;
 
-    // 1. Atrial Pacer Spike & P wave
     if (spikeP && Math.abs(dt - (pStart - 0.014)) < 0.004) {
       vm += 0.80;
     }
     if (pAmp !== 0) {
       vp += gauss(dt, pCenter, pSigma, pAmp);
+      if (prDepress !== 0 && dt >= pCenter + 0.025 && dt <= qrsStart - 0.005) {
+        vp += prDepress;
+      }
     }
 
     if (!dropQRS) {
-      // 2. Ventricular Pacer Spike
       if (spikeV && Math.abs(dt - (qrsStart - 0.014)) < 0.004) {
         vm += 0.90;
       }
 
-      // 3. QRS Complex (Q nadir -> sharp R peak -> S nadir)
       if (deltaWave) {
-        // WPW slurred delta upstroke leading into R wave
         vq += gauss(dt, qrsStart + qrsDurSec * 0.22, qrsDurSec * 0.16, rAmp * 0.34);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.56, rSigma * 1.15, rAmp * 0.95);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.82, sSigma, sAmp);
       } else if (bbbNotch) {
-        // Classic M-shaped RSR' bundle branch block complex
         vq += gauss(dt, qrsStart + qrsDurSec * 0.15, qSigma, qAmp * 0.5);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.34, rSigma * 1.1, rAmp * 0.85);
-        vq += gauss(dt, qrsStart + qrsDurSec * 0.52, rSigma * 0.9, rAmp * 0.25); // S' notch
-        vq += gauss(dt, qrsStart + qrsDurSec * 0.72, rSigma * 1.25, rAmp * 0.95); // R' peak
+        vq += gauss(dt, qrsStart + qrsDurSec * 0.52, rSigma * 0.9, rAmp * 0.25);
+        vq += gauss(dt, qrsStart + qrsDurSec * 0.72, rSigma * 1.25, rAmp * 0.95);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.92, sSigma, sAmp * 0.8);
       } else {
         const qPos = qrsStart + qrsDurSec * 0.18;
@@ -1393,20 +1530,20 @@ function synthesizeBeat(t0, opts) {
         if (sAmp !== 0) vq += gauss(dt, sPos, sSigma, sAmp);
       }
 
-      // 3b. Osborn (J) wave or Epsilon notch right at QRS termination
       if (osbornJ) {
         vq += gauss(dt, qrsEnd + 0.008, 0.014, rAmp * 0.36);
       }
       if (epsilonWave) {
         vq += gauss(dt, qrsEnd + 0.014, 0.009, 0.22);
       }
+      if (postRetroP !== 0) {
+        vp += gauss(dt, qrsEnd + 0.042, 0.014, postRetroP);
+      }
 
-      // 4. J-point & ST Segment (smooth plateau from qrsEnd into T-wave peak, zero post-T hump)
       if (stOffset !== 0) {
         const jStart = qrsEnd - 0.008;
         if (dt >= jStart && dt <= tCenter + tWidth * 1.6) {
           if (brugadaCoved) {
-            // High J-point take-off sloping down into inverted T wave
             if (dt <= tCenter) {
               const prog = (dt - jStart) / Math.max(0.01, tCenter - jStart);
               vst += stOffset * (1.0 - 0.65 * prog);
@@ -1415,14 +1552,12 @@ function synthesizeBeat(t0, opts) {
               vst += stOffset * 0.35 * Math.max(0, 1 - tail);
             }
           } else if (scoopedST) {
-            // Concave sagging ("Salvador Dali mustache") ST depression peaking mid-ST and curving up into terminal T
             const span = Math.max(0.02, (tCenter + tWidth * 0.4) - jStart);
             if (dt <= jStart + span) {
               const u = (dt - jStart) / span;
               vst += stOffset * Math.sin(Math.PI * Math.pow(u, 0.82));
             }
           } else {
-            // Smooth sigmoidal onset at J-point and smooth blend into T-wave descent
             const rise = 1 / (1 + Math.exp(-(dt - (jStart + 0.012)) / 0.005));
             const fall = 1 / (1 + Math.exp((dt - tCenter) / (tWidth * 0.55)));
             vst += stOffset * rise * fall;
@@ -1430,12 +1565,10 @@ function synthesizeBeat(t0, opts) {
         }
       }
 
-      // 5. Physiological Asymmetric T Wave
       if (tAmp !== 0) {
         vt += physioTWave(dt, tCenter, tWidth, tAmp);
       }
 
-      // 6. Optional U Wave (e.g., Hypokalemia)
       if (uAmp !== 0) {
         vu += gauss(dt, uCenter, 0.022 * qtScale, uAmp);
       }
@@ -1486,9 +1619,16 @@ function scheduleBeat(t0) {
     nextBeatTime = t0 + rr;
     return;
   }
+  if (r.type === "rvot_vt") {
+    synthesizeBeat(t0, {
+      pAmp: 0, qAmp: 0, rAmp: 1.34, sAmp: -0.48, qrsMs: 146,
+      stOffset: -0.10, tAmp: -0.28, availRR: rr
+    });
+    nextBeatTime = t0 + rr;
+    return;
+  }
   if (r.type === "afib") {
     rr = (60 / r.hr) * (0.64 + Math.random() * 0.78);
-    // Fine fibrillatory baseline across the RR interval
     for (let i = 0; i < SAMPLE_RATE * rr; i++) {
       const ts = t0 + i / SAMPLE_RATE;
       const fib = 0.055 * Math.sin(ts * 46) + 0.042 * Math.cos(ts * 69 + 0.7);
@@ -1503,7 +1643,7 @@ function scheduleBeat(t0) {
   }
   if (r.type === "aflutter" || r.type === "aflutter_var") {
     const ratio = r.type === "aflutter" ? 2 : [2, 3, 4][beatCounter % 3];
-    const fPeriod = 0.20; // 300 bpm atrial flutter waves
+    const fPeriod = 0.20;
     rr = fPeriod * ratio;
     for (let i = 0; i < SAMPLE_RATE * rr; i++) {
       const ts = t0 + i / SAMPLE_RATE;
@@ -1519,7 +1659,6 @@ function scheduleBeat(t0) {
     return;
   }
 
-  // Default physiological beat parameters
   let opts = {
     pAmp: 0.14,
     prSec: (r.pr || 160) / 1000,
@@ -1558,7 +1697,6 @@ function scheduleBeat(t0) {
     opts.availRR = rr;
   } else if (r.type === "blocked_pac" && beatCounter % 4 === 0) {
     synthesizeBeat(t0, { ...opts, availRR: 0.45 });
-    // Early non-conducted P' superimposed on T wave
     for (let i = 0; i < 20; i++) {
       const dt = i / SAMPLE_RATE;
       addCompAt(t0 + 0.34 + dt, gauss(dt, 0.03, 0.015, -0.16), 0, 0, 0, 0, 0);
@@ -1570,10 +1708,20 @@ function scheduleBeat(t0) {
     opts.prSec = [0.13, 0.17, 0.11][beatCounter % 3];
     if (r.type === "mat") rr *= (0.80 + (beatCounter % 3) * 0.18);
     opts.availRR = rr;
+  } else if (r.type === "fat") {
+    opts.pAmp = -0.14;
+    opts.prSec = 0.145;
   } else if (r.type === "svt") {
     opts.pAmp = 0;
     opts.prSec = 0.08;
     opts.qrsMs = 82;
+    opts.tAmp = 0.20;
+  } else if (r.type === "orthodromic_avrt") {
+    opts.pAmp = 0;
+    opts.prSec = 0.08;
+    opts.qrsMs = 84;
+    opts.postRetroP = -0.14;
+    opts.stOffset = -0.12;
     opts.tAmp = 0.20;
   } else if (r.type === "wpw") {
     opts.prSec = 0.105;
@@ -1590,6 +1738,11 @@ function scheduleBeat(t0) {
   } else if (r.type === "junctional") {
     opts.pAmp = -0.11;
     opts.prSec = 0.095;
+  } else if (r.type === "isorhythmic_avd") {
+    // Sinus P drifts smoothly in and out of the QRS complex
+    const shift = Math.sin(beatCounter * 0.65) * 0.085;
+    opts.pAmp = 0.14;
+    opts.prSec = Math.max(0.06, 0.13 + shift);
   } else if (r.type === "pjc" && beatCounter % 4 === 0) {
     opts.pAmp = 0;
     opts.prSec = 0.08;
@@ -1637,10 +1790,7 @@ function scheduleBeat(t0) {
     if (beatCounter % 3 !== 0) opts.dropQRS = true;
     rr = 0.62; opts.availRR = rr;
   } else if (r.type === "avb3") {
-    // True 3rd-Degree AV Block:
-    // Atria fire independently at a steady sinus rate (~86 bpm => P-P = 0.697s, non-commensurate with R-R = 1.667s)
-    // Ventricles beat independently via a slow wide-QRS escape pacemaker (36 bpm => R-R = 1.667s)
-    const atrialPP = 60 / 86; // ~0.6977s constant P-P interval across all beats
+    const atrialPP = 60 / 86;
     const pSamples = Math.ceil(SAMPLE_RATE * 0.13);
     while (nextAtrialPTime <= t0 + rr) {
       const pBase = nextAtrialPTime;
@@ -1651,6 +1801,11 @@ function scheduleBeat(t0) {
       nextAtrialPTime += atrialPP;
     }
     opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 156; opts.rAmp = 1.25; opts.sAmp = -0.52; opts.tAmp = -0.36;
+  } else if (r.type === "inc_rbbb") {
+    opts.qrsMs = 108;
+    opts.bbbNotch = true;
+    opts.sAmp = -0.40;
+    opts.tAmp = 0.24;
   } else if (r.type === "rbbb") {
     opts.qrsMs = 144;
     opts.bbbNotch = true;
@@ -1662,12 +1817,38 @@ function scheduleBeat(t0) {
     opts.qAmp = 0;
     opts.sAmp = -0.15;
     opts.tAmp = -0.26;
+  } else if (r.type === "ivcd") {
+    opts.qrsMs = 134;
+    opts.bbbNotch = true;
+    opts.rAmp = 1.15;
+    opts.sAmp = -0.35;
+    opts.tAmp = -0.18;
   } else if (r.type === "pace_aai") {
     opts.spikeP = true;
   } else if (r.type === "pace_vvi") {
     opts.spikeV = true; opts.pAmp = 0.11; opts.qAmp = 0; opts.qrsMs = 158;
     opts.rAmp = -1.20; opts.sAmp = 0.30; opts.tAmp = 0.30;
-  } else if (r.type === "stemi_ant_sept" || r.type === "stemi_ext_ant" || r.type === "stemi_inf" || r.type === "stemi_lat") {
+  } else if (r.type === "pace_fail") {
+    opts.spikeV = true;
+    opts.pAmp = 0;
+    if (beatCounter % 3 === 0) {
+      opts.dropQRS = true;
+    } else {
+      opts.qAmp = 0; opts.qrsMs = 154; opts.rAmp = -1.20; opts.sAmp = 0.28; opts.tAmp = 0.28;
+    }
+  } else if (r.type === "pace_undersense") {
+    // Intrinsic sinus beats continue, while an asynchronous pacer spike fires inappropriately onto the T wave every 2nd beat
+    if (beatCounter % 2 === 0) {
+      addCompAt(t0 + 0.43, 0, 0, 0, 0, 0, 0.92);
+    }
+  } else if (r.type === "pace_oversense") {
+    opts.spikeV = true; opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 154;
+    opts.rAmp = -1.20; opts.sAmp = 0.28; opts.tAmp = 0.28;
+    if (beatCounter % 3 === 0) {
+      nextBeatTime = t0 + 2.15; // Long pause without pacer spike due to oversensing inhibition
+      return;
+    }
+  } else if (r.type === "stemi_ant_sept" || r.type === "stemi_ext_ant" || r.type === "stemi_inf" || r.type === "stemi_rv" || r.type === "stemi_lat") {
     opts.stOffset = 0.36;
     opts.tAmp = 0.44;
   } else if (r.type === "stemi_post") {
@@ -1682,33 +1863,74 @@ function scheduleBeat(t0) {
   } else if (r.type === "wellens") {
     opts.stOffset = 0.0;
     opts.tAmp = -0.46;
-  } else if (r.type === "ischemia") {
-    opts.stOffset = -0.24;
-    opts.tAmp = -0.30;
+  } else if (r.type === "lmca_ischemia" || r.type === "ischemia") {
+    opts.stOffset = -0.26;
+    opts.tAmp = -0.32;
   } else if (r.type === "old_mi") {
     opts.qAmp = -0.48;
     opts.rAmp = 0.72;
     opts.stOffset = 0.0;
     opts.tAmp = -0.22;
+  } else if (r.type === "pericarditis") {
+    opts.prDepress = -0.06;
+    opts.stOffset = 0.24;
+    opts.tAmp = 0.34;
+  } else if (r.type === "ber") {
+    opts.osbornJ = true;
+    opts.stOffset = 0.18;
+    opts.tAmp = 0.48;
+  } else if (r.type === "lvh") {
+    opts.qrsMs = 104;
+    opts.rAmp = 1.45;
+    opts.sAmp = -0.30;
+    opts.stOffset = -0.14;
+    opts.tAmp = -0.26;
+  } else if (r.type === "rvh") {
+    opts.pAmp = 0.22;
+    opts.qrsMs = 94;
+    opts.rAmp = 1.25;
+    opts.sAmp = -0.45;
+    opts.stOffset = -0.12;
+    opts.tAmp = -0.22;
+  } else if (r.type === "pe_s1q3t3") {
+    opts.pAmp = 0.20;
+    opts.qAmp = -0.28;
+    opts.rAmp = 1.05;
+    opts.sAmp = -0.35;
+    opts.tAmp = -0.26;
+  } else if (r.type === "hcm") {
+    opts.qAmp = -0.44;
+    opts.rAmp = 1.38;
+    opts.sAmp = -0.22;
+    opts.stOffset = -0.10;
+    opts.tAmp = -0.52;
+  } else if (r.type === "tamponade") {
+    // Low voltage + electrical alternans (beat-to-beat R wave amplitude alternation)
+    const alt = (beatCounter % 2 === 0) ? 0.42 : 0.24;
+    opts.pAmp = 0.06;
+    opts.qAmp = -0.04;
+    opts.rAmp = alt;
+    opts.sAmp = -0.08;
+    opts.tAmp = 0.10;
   } else if (r.type === "hyperk") {
     opts.pAmp = 0.04; opts.prSec = 0.22; opts.qrsMs = 146; opts.tAmp = 0.78;
   } else if (r.type === "hypok") {
     opts.stOffset = -0.14; opts.tAmp = 0.08; opts.uAmp = 0.25;
+  } else if (r.type === "hypoca") {
+    opts.stDelay = 0.14;
+    opts.tAmp = 0.24;
   } else if (r.type === "pat_block") {
-    // 2:1 blocked ectopic atrial tachycardia (atrial 190 bpm, ventricular 95 bpm)
     opts.pAmp = -0.15;
     opts.prSec = 0.175;
     if (beatCounter % 2 === 0) opts.dropQRS = true;
     rr = 0.315;
     opts.availRR = rr;
   } else if (r.type === "pjrt") {
-    // Long-RP tachycardia with deep inverted retrograde P before QRS
     opts.pAmp = -0.22;
     opts.prSec = 0.14;
     opts.qrsMs = 84;
     opts.tAmp = 0.20;
   } else if (r.type === "bidir_vt") {
-    // Alternating beat-to-beat positive and negative wide QRS complexes
     const pos = (beatCounter % 2 === 1);
     opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 148;
     opts.rAmp = pos ? 1.32 : -1.28;
@@ -1718,7 +1940,6 @@ function scheduleBeat(t0) {
     opts.pAmp = 0; opts.qAmp = -0.15; opts.qrsMs = 132;
     opts.bbbNotch = true; opts.rAmp = 1.15; opts.sAmp = -0.55; opts.tAmp = -0.25;
   } else if (r.type === "parasystole") {
-    // Independent ectopic focus firing every ~1.72s alongside sinus 76 bpm
     if (beatCounter % 3 === 0) {
       opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 146;
       opts.rAmp = 1.36; opts.sAmp = -0.55; opts.tAmp = -0.38;
@@ -1737,14 +1958,6 @@ function scheduleBeat(t0) {
     opts.rAmp = isR ? 1.15 : 1.22;
     opts.sAmp = isR ? -0.48 : -0.15;
     opts.tAmp = isR ? 0.22 : -0.26;
-  } else if (r.type === "pace_fail") {
-    opts.spikeV = true;
-    opts.pAmp = 0;
-    if (beatCounter % 3 === 0) {
-      opts.dropQRS = true; // Pacer spike fires, myocardium fails to capture!
-    } else {
-      opts.qAmp = 0; opts.qrsMs = 154; opts.rAmp = -1.20; opts.sAmp = 0.28; opts.tAmp = 0.28;
-    }
   } else if (r.type === "lqts") {
     opts.qtMult = 1.62;
     opts.tAmp = 0.34;
@@ -1764,7 +1977,6 @@ function scheduleBeat(t0) {
   } else if (r.type === "brugada") {
     opts.stOffset = 0.32; opts.tAmp = -0.34; opts.qrsMs = 114; opts.brugadaCoved = true;
   } else if (r.type === "digoxin_tox") {
-    // Every 3rd beat is a coupled PVC (toxicity), sinus beats show prolonged PR (220ms), shortened QT, and scooped ST depression
     if (beatCounter % 3 === 0) {
       opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 150;
       opts.rAmp = 1.36; opts.sAmp = -0.56; opts.tAmp = -0.40;
@@ -1777,7 +1989,6 @@ function scheduleBeat(t0) {
       opts.tAmp = 0.14;
     }
   } else if (r.type === "tca_tox") {
-    // Sinus tachycardia (126 bpm), widened QRS (144ms), terminal S in lateral leads & prominent terminal R in aVR
     opts.pAmp = 0.12;
     opts.prSec = 0.185;
     opts.qrsMs = 144;
@@ -1786,14 +1997,12 @@ function scheduleBeat(t0) {
     opts.sAmp = -0.68;
     opts.tAmp = 0.22;
   } else if (r.type === "bb_ccb_tox") {
-    // Marked bradycardia (36 bpm) with 1st-degree AV block (PR 245ms)
     opts.pAmp = 0.10;
     opts.prSec = 0.245;
     opts.qrsMs = 92;
     opts.rAmp = 1.05;
     opts.tAmp = 0.22;
   } else if (r.type === "chloroquine_tox") {
-    // Combined Na+ and K+ channel blockade: wide QRS (142ms) + markedly prolonged QT + U wave
     opts.pAmp = 0.08;
     opts.prSec = 0.21;
     opts.qrsMs = 142;
@@ -1804,7 +2013,6 @@ function scheduleBeat(t0) {
     opts.tAmp = 0.14;
     opts.uAmp = 0.20;
   } else if (r.type === "lithium_tox") {
-    // Sinus bradycardia with intermittent SA pause + diffuse T-wave inversion and prominent U wave
     if (beatCounter % 5 === 0) {
       nextBeatTime = t0 + rr * 1.85;
       return;
@@ -1850,12 +2058,18 @@ function getLeadValue(idx, lead) {
     if (["II", "III", "aVF"].includes(lead.name)) { stGain = lead.name === "III" ? 1.30 : 1.10; tGain = 1.10; }
     else if (["I", "aVL"].includes(lead.name)) { stGain = -0.75; }
     else { stGain = 0.0; }
+  } else if (rType === "stemi_rv") {
+    // Inferior STEMI (III > II) + Right Ventricular Involvement (V1 ST elevation, V2 ST depression)
+    if (["II", "III", "aVF"].includes(lead.name)) { stGain = lead.name === "III" ? 1.35 : 1.05; tGain = 1.10; }
+    else if (lead.name === "V1") { stGain = 0.95; tGain = 0.85; }
+    else if (lead.name === "V2") { stGain = -0.75; }
+    else if (["I", "aVL"].includes(lead.name)) { stGain = -0.80; }
+    else { stGain = 0.0; }
   } else if (rType === "stemi_lat") {
     if (["I", "aVL", "V5", "V6"].includes(lead.name)) { stGain = 1.15; tGain = 1.05; }
     else if (["II", "III", "aVF"].includes(lead.name)) { stGain = -0.70; }
     else { stGain = 0.0; }
   } else if (rType === "stemi_post") {
-    // Mirror image in V1-V3: tall R wave, horizontal ST depression, upright T
     if (["V1", "V2", "V3"].includes(lead.name)) {
       rGain = 1.25; sGain = 0.25; stGain = -0.95; tGain = 1.05;
     } else if (["II", "III", "aVF"].includes(lead.name)) {
@@ -1873,6 +2087,11 @@ function getLeadValue(idx, lead) {
   } else if (rType === "wellens") {
     if (["V2", "V3", "V4"].includes(lead.name)) { tGain = 1.25; }
     else { tGain = Math.abs(lead.t) * 0.4; }
+  } else if (rType === "lmca_ischemia") {
+    // LMCA: ST elevation in aVR (> V1) and widespread ST depression across >=7 leads
+    if (lead.name === "aVR") { stGain = -0.95; tGain = -0.85; }
+    else if (lead.name === "V1") { stGain = -0.55; tGain = -0.5; }
+    else { stGain = 1.15; tGain = 1.0; }
   } else if (rType === "ischemia") {
     if (lead.name === "aVR") stGain = -0.55;
     else if (["I", "II", "V3", "V4", "V5", "V6"].includes(lead.name)) stGain = 1.05;
@@ -1882,23 +2101,75 @@ function getLeadValue(idx, lead) {
     } else {
       sGain = 0.25; tGain = Math.abs(lead.t);
     }
-  } else if (rType === "rbbb") {
-    // RBBB: V1-V2 tall rSR' + inverted T; I, aVL, V5-V6 normal R with wide deep S wave
+  } else if (rType === "pericarditis") {
+    // Diffuse concave ST elevation in all leads except aVR & V1
+    if (lead.name === "aVR") { stGain = -0.85; tGain = -0.75; }
+    else if (lead.name === "V1") { stGain = -0.25; }
+    else { stGain = 1.05; tGain = 1.15; }
+  } else if (rType === "ber") {
+    // Benign Early Repolarization localized to precordial V2-V5
+    if (["V2", "V3", "V4", "V5"].includes(lead.name)) { stGain = 1.15; tGain = 1.35; }
+    else { stGain = 0.0; }
+  } else if (rType === "lvh") {
+    // Deep S in V1-V2, Tall R + Strain (inverted T & ST depression) in I, aVL, V5-V6
     if (["V1", "V2"].includes(lead.name)) {
-      rGain = 1.15; sGain = 0.35; tGain = 1.1; // V1 lead.t is already negative (-0.20), so +1.1 keeps it inverted
+      rGain = 0.25; sGain = 1.85; stGain = -0.35; tGain = -0.85;
+    } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
+      rGain = 1.65; sGain = 0.20; stGain = 1.15; tGain = 1.25;
+    } else {
+      stGain = 0.0; tGain = Math.abs(lead.t);
+    }
+  } else if (rType === "rvh") {
+    // Right Axis Deviation (deep S in I, aVL; tall R in II, III, aVF) + dominant R and strain in V1-V2
+    if (["V1", "V2"].includes(lead.name)) {
+      rGain = 1.55; sGain = 0.20; stGain = 1.05; tGain = 1.15;
+    } else if (["I", "aVL"].includes(lead.name)) {
+      rGain = 0.25; sGain = 1.45; stGain = 0.0; tGain = Math.abs(lead.t);
+    } else if (["II", "III", "aVF"].includes(lead.name)) {
+      rGain = 1.35; sGain = 0.25; stGain = 0.0; tGain = Math.abs(lead.t);
+    } else if (["V5", "V6"].includes(lead.name)) {
+      rGain = 0.55; sGain = 1.35; stGain = 0.0; tGain = Math.abs(lead.t);
+    }
+  } else if (rType === "pe_s1q3t3") {
+    // S1Q3T3 + Anterior T-wave inversion in V1-V4
+    if (lead.name === "I") {
+      rGain = 0.65; sGain = 1.55; tGain = Math.abs(lead.t);
+    } else if (lead.name === "III") {
+      sGain = 1.45; rGain = 0.70; tGain = 1.25;
+    } else if (["V1", "V2", "V3", "V4"].includes(lead.name)) {
+      tGain = 1.30; // base tAmp is negative (-0.26), positive tGain keeps it inverted in V1-V4
+    } else {
+      sGain = 0.25; tGain = Math.abs(lead.t);
+    }
+  } else if (rType === "hcm") {
+    // Dagger-like narrow deep Q in lateral/inferior leads + giant T inversion in V3-V6
+    if (["I", "aVL", "V5", "V6", "II", "III", "aVF"].includes(lead.name)) {
+      sGain = 1.45; rGain = 1.35; tGain = 1.20;
+    } else if (["V3", "V4"].includes(lead.name)) {
+      tGain = 1.45;
+    }
+  } else if (rType === "rbbb" || rType === "inc_rbbb") {
+    if (["V1", "V2"].includes(lead.name)) {
+      rGain = 1.15; sGain = 0.35; tGain = 1.1;
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
       rGain = lead.r; sGain = 1.35; tGain = Math.abs(lead.t);
     } else if (["II", "III", "aVF"].includes(lead.name)) {
       sGain = 1.15;
     }
   } else if (rType === "lbbb" || rType === "trifasc") {
-    // LBBB: V1-V3 deep wide QS complex with discordant ST elevation; I, aVL, V5-V6 broad notched monophasic R with discordant T inversion
     if (["V1", "V2", "V3"].includes(lead.name)) {
-      rGain = -1.25; sGain = 0.25; stGain = 0.18; tGain = -Math.abs(lead.t); // upright discordant T in V1-V3 (since base tAmp is negative)
+      rGain = -1.25; sGain = 0.25; stGain = 0.18; tGain = -Math.abs(lead.t);
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
-      rGain = 1.25; sGain = 0.10; tGain = 1.15; // inverted discordant T in lateral leads
+      rGain = 1.25; sGain = 0.10; tGain = 1.15;
     } else if (["III", "aVF"].includes(lead.name)) {
       rGain = -0.75; tGain = -0.85;
+    }
+  } else if (rType === "rvot_vt") {
+    // LBBB morphology in V1-V3 + tall positive R in II, III, aVF
+    if (["V1", "V2", "V3"].includes(lead.name)) {
+      rGain = -1.25; sGain = 0.25; tGain = -0.9;
+    } else if (["II", "III", "aVF"].includes(lead.name)) {
+      rGain = 1.35; sGain = 0.25; tGain = 1.0;
     }
   } else if (rType === "brugada") {
     if (lead.name === "V1" || lead.name === "V2") {
@@ -1909,20 +2180,16 @@ function getLeadValue(idx, lead) {
       tGain = Math.abs(lead.t);
     }
   } else if (rType === "lafb") {
-    // Deep Left Axis Deviation: I, aVL tall R; II, III, aVF deep S
     if (["I", "aVL"].includes(lead.name)) { rGain = 1.35; sGain = 0.15; }
     else if (["II", "III", "aVF"].includes(lead.name)) { rGain = 0.25; sGain = 1.45; }
   } else if (rType === "lpfb") {
-    // Right Axis Deviation: I, aVL rS; II, III, aVF tall qR
     if (["I", "aVL"].includes(lead.name)) { rGain = 0.25; sGain = 1.35; }
     else if (["II", "III", "aVF"].includes(lead.name)) { rGain = 1.40; sGain = 0.20; }
   } else if (rType === "bifasc" || rType === "fascicular_vt") {
-    // RBBB in V1-V2 + Left Axis Deviation in limb leads
     if (["V1", "V2"].includes(lead.name)) { rGain = 1.15; sGain = 0.35; tGain = 1.1; }
     else if (["I", "aVL"].includes(lead.name)) { rGain = 1.30; sGain = 0.85; }
     else if (["II", "III", "aVF"].includes(lead.name)) { rGain = 0.25; sGain = 1.45; }
   } else if (rType === "arvd") {
-    // Epsilon wave & T inversion localized to V1-V3
     if (["V1", "V2", "V3"].includes(lead.name)) { tGain = -Math.abs(lead.t) * 1.35; }
     else { tGain = Math.abs(lead.t); }
   } else if (rType === "osborn") {
@@ -1938,9 +2205,8 @@ function getLeadValue(idx, lead) {
       stGain = 0.45;
     }
   } else if (rType === "tca_tox") {
-    // Signature TCA finding: tall terminal R wave in aVR (R > 3mm, R/S > 0.7) and deep slurred S in I, aVL, V5, V6
     if (lead.name === "aVR") {
-      rGain = -0.35; sGain = -1.25; tGain = -0.7; // sGain negative flips negative sAmp into a tall positive terminal R wave in aVR!
+      rGain = -0.35; sGain = -1.25; tGain = -0.7;
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
       rGain = 0.75; sGain = 1.55;
     }
@@ -1962,6 +2228,7 @@ function getLeadValue(idx, lead) {
 
   return pVal + qrsVal + stVal + tVal + uVal + mVal;
 }
+
 function queueRWaveBeep(atRPeakTime) {
   pendingRWaveBeeps.push(atRPeakTime);
 }
@@ -2000,8 +2267,6 @@ function loop(now) {
       while (nextBeatTime <= simTime + 1.8) {
         scheduleBeat(nextBeatTime);
       }
-      // Advance headIdx (newest sample at right edge); clear far behind the visible window (4.0s ahead = 10.0s behind)
-      // Since beats are scheduled at most 1.8s + ~0.8s = 2.6s ahead, clearing at 4.0s ahead NEVER touches active T-waves!
       headIdx = (headIdx + 1) % BUFFER_LEN;
       const clearIdx = (headIdx + Math.floor(SAMPLE_RATE * 4.0)) % BUFFER_LEN;
       chP[clearIdx] = 0; chQRS[clearIdx] = 0; chST[clearIdx] = 0;
@@ -2034,7 +2299,6 @@ function drawGrid(w, h, mmPx) {
   ctx.stroke();
 }
 
-// Single lead: Newest QRS enters at the RIGHTMOST edge of the paper and scrolls leftwards
 function drawSingleLeadECG() {
   const w = canvas.width;
   const h = canvas.height;
@@ -2048,7 +2312,6 @@ function drawSingleLeadECG() {
   const midY = h * 0.54;
   const mvPx = mmPx * 10;
 
-  // 1 mV Calibration pulse on left margin
   ctx.strokeStyle = paperTheme ? "#111827" : "#22c55e";
   ctx.lineWidth = 2.2 * devicePixelRatio;
   ctx.beginPath();
@@ -2059,14 +2322,13 @@ function drawSingleLeadECG() {
 
   const visibleSamples = Math.floor(visibleSec * SAMPLE_RATE);
   const startX = 52;
-  const endX = w - 6; // Rightmost edge of the paper
+  const endX = w - 6;
 
   ctx.strokeStyle = paperTheme ? "#0f172a" : "#22c55e";
   ctx.lineWidth = 2.35 * devicePixelRatio;
   ctx.lineJoin = "round";
   ctx.beginPath();
 
-  // i = 0 is oldest sample (left), i = visibleSamples - 1 is newest sample (rightmost edge at headIdx)
   for (let i = 0; i < visibleSamples; i++) {
     const samplesAgo = (visibleSamples - 1) - i;
     const idx = (headIdx - samplesAgo + BUFFER_LEN) % BUFFER_LEN;
@@ -2078,7 +2340,6 @@ function drawSingleLeadECG() {
   }
   ctx.stroke();
 
-  // Glowing live stylus dot at the rightmost entry point
   const headVal = chP[headIdx] + chQRS[headIdx] + chST[headIdx] + chT[headIdx] + chU[headIdx] + chMisc[headIdx];
   const headY = midY - headVal * mvPx;
   ctx.fillStyle = paperTheme ? "#dc2626" : "#38bdf8";
@@ -2089,7 +2350,6 @@ function drawSingleLeadECG() {
   drawCalipers(w, h, visibleSec);
 }
 
-// 12-Lead ECG: Supports both Live Scrolling across ALL 12 leads and Frozen static 12-lead sheet
 function draw12LeadECG() {
   const w = canvas.width;
   const h = canvas.height;
@@ -2100,13 +2360,11 @@ function draw12LeadECG() {
   const mmPx = pxPerSec * (sweepSpeed === 25 ? 0.04 : 0.02);
   drawGrid(w, h, mmPx);
 
-  const rows = 4; // 3 rows of 4 leads + 1 bottom rhythm strip (II)
+  const rows = 4;
   const rowH = h / rows;
   const colW = w / 4;
-  // In fullscreen 12-lead mode, use standard 10 mm/mV (2 large square boxes = 1 mV); in compact mode use 8.5 mm/mV so tall R waves never clip
   const mvPx = is12Fullscreen ? (mmPx * 10.0) : (mmPx * 8.2);
 
-  // Column & Row separators
   ctx.strokeStyle = paperTheme ? "rgba(15, 23, 42, 0.25)" : "rgba(56, 189, 248, 0.25)";
   ctx.lineWidth = 1.2 * devicePixelRatio;
   for (let c = 1; c < 4; c++) {
@@ -2130,7 +2388,6 @@ function draw12LeadECG() {
     const x0 = lead.col * colW;
     const yMid = (lead.row + 0.54) * rowH;
 
-    // Lead label
     ctx.fillStyle = paperTheme ? "#b91c1c" : "#38bdf8";
     ctx.fillText(lead.name, x0 + 8 * devicePixelRatio, lead.row * rowH + 16 * devicePixelRatio);
 
@@ -2139,8 +2396,6 @@ function draw12LeadECG() {
     ctx.beginPath();
 
     for (let i = 0; i < colSamples; i++) {
-      // In live scrolling mode, every lead scrolls continuously from right to left;
-      // In frozen mode, columns show synchronous time slices across the 10s page
       const samplesAgo = isLive
         ? (colSamples - 1 - i)
         : (totalSamples - 1 - (lead.col * colSamples + i));
@@ -2153,7 +2408,6 @@ function draw12LeadECG() {
     }
     ctx.stroke();
 
-    // Live entry dot on right edge of each lead box when scrolling
     if (isLive) {
       const tipVal = getLeadValue(headIdx, lead);
       ctx.fillStyle = paperTheme ? "#dc2626" : "#38bdf8";
@@ -2163,7 +2417,6 @@ function draw12LeadECG() {
     }
   });
 
-  // Bottom continuous Rhythm Strip (Lead II)
   const rMid = 3.54 * rowH;
   ctx.fillStyle = paperTheme ? "#b91c1c" : "#38bdf8";
   ctx.fillText("II (Ritim Şeridi)", 8 * devicePixelRatio, 3 * rowH + 16 * devicePixelRatio);
@@ -2204,19 +2457,29 @@ function drawCalipers(w, h, visibleSec) {
 }
 
 function setupCanvasEvents() {
-  canvas.addEventListener("mousedown", e => {
+  const startDrag = clientX => {
     if (!frozen) return;
     const rect = canvas.getBoundingClientRect();
-    const rx = (e.clientX - rect.left) / rect.width;
+    const rx = (clientX - rect.left) / rect.width;
     draggingCal = Math.abs(rx - cal1) < Math.abs(rx - cal2) ? 1 : 2;
-  });
-  window.addEventListener("mousemove", e => {
+  };
+  const moveDrag = clientX => {
     if (!draggingCal) return;
     const rect = canvas.getBoundingClientRect();
-    const rx = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
+    const rx = Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width));
     if (draggingCal === 1) cal1 = rx; else cal2 = rx;
-  });
+  };
+  canvas.addEventListener("mousedown", e => startDrag(e.clientX));
+  window.addEventListener("mousemove", e => moveDrag(e.clientX));
   window.addEventListener("mouseup", () => draggingCal = null);
+
+  canvas.addEventListener("touchstart", e => {
+    if (e.touches.length > 0) startDrag(e.touches[0].clientX);
+  }, { passive: true });
+  window.addEventListener("touchmove", e => {
+    if (draggingCal && e.touches.length > 0) moveDrag(e.touches[0].clientX);
+  }, { passive: true });
+  window.addEventListener("touchend", () => draggingCal = null);
 }
 
 function toggleTheme() {
@@ -2311,7 +2574,7 @@ function checkAnswer(btn, chosen, target) {
   if (chosen.id === target.id) {
     btn.classList.add("correct");
     const basePts = { easy: 100, medium: 150, hard: 220 }[target.diff];
-    const gained = Math.max(20, Math.round(basePts / examAttempts) - (examHintUsed ? 20 : 0) + examStreak * 15);
+    const gained = Math.max(20, Math.round(basePts / examAttempts) + examStreak * 15);
     examScore += gained;
     if (examAttempts === 1) examStreak++; else examStreak = 0;
     examHistory.push({ target, firstTry: examAttempts === 1, chosen });
@@ -2337,10 +2600,12 @@ function checkAnswer(btn, chosen, target) {
 function showExamHint() {
   if (examHintUsed) return;
   examHintUsed = true;
+  examScore = Math.max(0, examScore - 20);
+  document.getElementById("examScore").textContent = examScore;
   const t = examQuestions[examIndex];
   const box = document.getElementById("examHintBox");
   box.style.display = "block";
-  box.textContent = `Klinik İpucu: Kategori → ${t.cat} | 12-Derivasyon İpucu: ${t.leads12}`;
+  box.textContent = `Klinik İpucu (-20 Puan): Kategori → ${t.cat} | 12-Derivasyon İpucu: ${t.leads12}`;
 }
 
 function nextQuestion() {
@@ -2386,7 +2651,6 @@ function finishExam() {
 function closeReport() {
   document.getElementById("reportModal").classList.remove("show");
 }
-
 
 init();
 </script>
