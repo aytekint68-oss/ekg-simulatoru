@@ -962,7 +962,7 @@ const RHYTHMS = [
     mgmt:"Asemptomatikse yakın takip; açıklanamayan senkop varsa kalıcı pacemaker endikasyonu." },
   { id:"alt_bbb", cat:"İletim Blokları & Pacemaker", name:"Alternan Dal Bloğu (RBBB ↔ LBBB Değişimi)", diff:"hard", hr:70, pr:175, qrs:150, reg:"Düzenli", spo2:96,
     type:"alt_bbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Atımdan Atıma RBBB ↔ LBBB",
-    leads12:"Aynı kayıtta bir atımda V1'de rSR' (RBBB), sonraki atımda V1'de derin QS ve V6'da geniş R (LBBB) görülmesi.",
+    leads12:"Aynı kayıtta bir atımda V1'de rSR' (RBBB), sonraki atımda V1'de derin QS ve V6'da geniş çentikli R (LBBB) görülmesi.",
     desc:"Her iki ana His dalında da ağır refrakterlik uzaması nedeniyle iletimin atımdan atıma sağ ve sol dal arasında gidip gelmesi.",
     mech:"İnfranodal iletim sisteminin tam çöküşünün (3. derece AV blok) hemen öncesindeki kritik bulgudur.",
     mgmt:"ACC/AHA Sınıf I kesin kalıcı pacemaker endikasyonudur!" },
@@ -1537,6 +1537,7 @@ function synthesizeBeat(t0, opts) {
     dropQRS = false,
     bbbNotch = false,
     rbbbMode = false,
+    lbbbMode = false,
     deltaWave = false,
     brugadaCoved = false,
     scoopedST = false,
@@ -1603,6 +1604,12 @@ function synthesizeBeat(t0, opts) {
         vq += gauss(dt, qrsStart + 0.038, 0.009, rAmp);
         vq += gauss(dt, qrsStart + 0.064, 0.010, sAmp);
         vm += gauss(dt, qrsStart + qrsDurSec * 0.76, qrsDurSec * 0.14, 1.0);
+      } else if (lbbbMode) {
+        // Broad notched monophasic complex for LBBB beat (vm < 0 marks LBBB beat in alternating BBB)
+        vq += gauss(dt, qrsStart + qrsDurSec * 0.30, rSigma * 1.15, rAmp * 0.90);
+        vq += gauss(dt, qrsStart + qrsDurSec * 0.50, rSigma * 0.85, rAmp * 0.48);
+        vq += gauss(dt, qrsStart + qrsDurSec * 0.72, rSigma * 1.25, rAmp * 0.96);
+        vm -= gauss(dt, qrsStart + qrsDurSec * 0.50, qrsDurSec * 0.22, 1.0);
       } else if (bbbNotch) {
         vq += gauss(dt, qrsStart + qrsDurSec * 0.15, qSigma, qAmp * 0.5);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.34, rSigma * 1.1, rAmp * 0.85);
@@ -1762,6 +1769,7 @@ function scheduleBeat(t0) {
     dropQRS: false,
     bbbNotch: false,
     rbbbMode: false,
+    lbbbMode: false,
     deltaWave: false,
     brugadaCoved: false,
     availRR: rr
@@ -2041,10 +2049,17 @@ function scheduleBeat(t0) {
     opts.tAmp = 0.24;
   } else if (r.type === "alt_bbb") {
     const isR = (beatCounter % 2 === 1);
-    opts.qrsMs = 148; opts.bbbNotch = true;
-    opts.rAmp = isR ? 1.15 : 1.22;
-    opts.sAmp = isR ? -0.48 : -0.15;
-    opts.tAmp = isR ? 0.22 : -0.26;
+    opts.qrsMs = 148;
+    if (isR) {
+      opts.rbbbMode = true;
+      opts.tAmp = 0.24;
+    } else {
+      opts.lbbbMode = true;
+      opts.qAmp = 0;
+      opts.rAmp = 1.24;
+      opts.sAmp = 0;
+      opts.tAmp = -0.26;
+    }
   } else if (r.type === "lqts") {
     opts.qtMult = 1.62;
     opts.tAmp = 0.34;
@@ -2230,6 +2245,38 @@ function getLeadValue(idx, lead) {
       sGain = 1.45; rGain = 1.35; tGain = 1.20;
     } else if (["V3", "V4"].includes(lead.name)) {
       tGain = 1.45;
+    }
+  } else if (rType === "alt_bbb") {
+    // Beat-to-beat alternation between true RBBB (chMisc >= 0) and true LBBB (chMisc < 0)
+    const isLbbbBeat = (chMisc[idx] < -0.02) || (chT[idx] < -0.02);
+    if (!isLbbbBeat) {
+      const rvDelay = Math.max(0, chMisc[idx]);
+      if (lead.name === "V1") {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.32 : chQRS[idx] * 0.68) + (rvDelay * 1.15) + (chT[idx] * 1.40);
+      } else if (lead.name === "V2") {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.45 : chQRS[idx] * 0.72) + (rvDelay * 0.92) + (chT[idx] * -0.50);
+      } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * lead.r : chQRS[idx] * 0.25) - (rvDelay * 0.54) + (chT[idx] * Math.abs(lead.t));
+      } else if (["II", "III", "aVF"].includes(lead.name)) {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * lead.r : chQRS[idx] * 0.30) - (rvDelay * 0.48) + (chT[idx] * Math.abs(lead.t));
+      } else if (lead.name === "aVR") {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * -0.75 : chQRS[idx] * 0.30) + (rvDelay * 0.58) + (chT[idx] * lead.t);
+      } else {
+        return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * lead.r * 0.85 : chQRS[idx] * 0.55) - (rvDelay * 0.22) + (chT[idx] * Math.abs(lead.t));
+      }
+    } else {
+      // LBBB Beat: V1-V3 deep wide QS + upright T; I, aVL, V5-V6 broad notched monophasic R + inverted T
+      if (["V1", "V2", "V3"].includes(lead.name)) {
+        return (chP[idx] * lead.p) + (chQRS[idx] * -1.18) + (chT[idx] * -Math.abs(lead.t));
+      } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
+        return (chP[idx] * lead.p) + (chQRS[idx] * 1.18) + (chT[idx] * 1.15);
+      } else if (["III", "aVF"].includes(lead.name)) {
+        return (chP[idx] * lead.p) + (chQRS[idx] * -0.72) + (chT[idx] * -0.85);
+      } else if (lead.name === "II") {
+        return (chP[idx] * lead.p) + (chQRS[idx] * 0.78) + (chT[idx] * 0.95);
+      } else {
+        return (chP[idx] * lead.p) + (chQRS[idx] * -0.85) + (chT[idx] * -0.85);
+      }
     }
   } else if (rType === "rbbb" || rType === "inc_rbbb") {
     const rvDelay = chMisc[idx];
