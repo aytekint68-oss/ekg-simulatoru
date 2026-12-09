@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü (v3)</title>
+<title>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü v1.0 — Aytekin Topçu</title>
 <style>
   :root {
     --bg-main: #090d16;
@@ -342,8 +342,16 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2">
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
     </svg>
-    <h1>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü</h1>
-    <span class="badge">75 Ritim • 12 Derivasyon</span>
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h1>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü</h1>
+        <span class="badge">v1.0</span>
+        <span class="badge">75 Ritim • 12 Derivasyon</span>
+      </div>
+      <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">
+        Hazırlayan ve Geliştiren: <strong style="color:var(--text-main);">Aytekin Topçu</strong>
+      </div>
+    </div>
   </div>
   <div class="toolbar">
     <button id="btn12Lead" class="lead12-btn" onclick="toggle12Lead()">Görünüm: Tek Derivasyon (DII)</button>
@@ -470,7 +478,10 @@
 <!-- Sınav Sonuç Karnesi Modalı -->
 <div class="modal-backdrop" id="reportModal">
   <div class="modal">
-    <h2 style="margin-bottom:6px;">EKG Sınav Performans Karnesi</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+      <h2>EKG Sınav Performans Karnesi</h2>
+      <span style="font-size:0.74rem;color:var(--text-muted);">v1.0 • Hazırlayan ve Geliştiren: <strong style="color:var(--text-main);">Aytekin Topçu</strong></span>
+    </div>
     <p id="repSummary" style="color:var(--text-muted);font-size:0.88rem;margin-bottom:14px;"></p>
     <div id="repStats" class="vitals-strip" style="margin-bottom:14px;"></div>
     <div class="info-block" style="margin-bottom:12px;">
