@@ -1072,14 +1072,20 @@ function init() {
   selectRhythm(RHYTHMS[0].id);
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => resizeCanvas());
+    ro.observe(canvas.parentElement);
+  }
   setupCanvasEvents();
   requestAnimationFrame(loop);
 }
 
 function resizeCanvas() {
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * devicePixelRatio;
-  canvas.height = rect.height * devicePixelRatio;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    canvas.width = Math.round(rect.width * devicePixelRatio);
+    canvas.height = Math.round(rect.height * devicePixelRatio);
+  }
 }
 
 function updateTopBadges() {
@@ -2022,7 +2028,8 @@ function draw12LeadECG() {
   const rows = 4; // 3 rows of 4 leads + 1 bottom rhythm strip (II)
   const rowH = h / rows;
   const colW = w / 4;
-  const mvPx = mmPx * 7.2;
+  // In fullscreen 12-lead mode, use standard 10 mm/mV (2 large square boxes = 1 mV); in compact mode use 8.5 mm/mV so tall R waves never clip
+  const mvPx = is12Fullscreen ? (mmPx * 10.0) : (mmPx * 8.2);
 
   // Column & Row separators
   ctx.strokeStyle = paperTheme ? "rgba(15, 23, 42, 0.25)" : "rgba(56, 189, 248, 0.25)";
