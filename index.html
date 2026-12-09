@@ -358,7 +358,7 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <h1>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü</h1>
         <span class="badge">v1.0</span>
-        <span class="badge">75 Ritim • 12 Derivasyon</span>
+        <span class="badge">76 Ritim • 12 Derivasyon</span>
       </div>
       <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">
         Hazırlayan ve Geliştiren: <strong style="color:var(--text-main);">Aytekin Topçu</strong>
@@ -380,7 +380,7 @@
 <div class="workspace" id="workspace">
   <aside class="sidebar">
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Ritim, iskemi veya blok ara (75 ritim)..." oninput="renderRhythmList()" />
+      <input type="text" id="searchInput" placeholder="Ritim, iskemi veya blok ara (76 ritim)..." oninput="renderRhythmList()" />
     </div>
     <div class="rhythm-list" id="rhythmList"></div>
   </aside>
@@ -428,7 +428,7 @@
             <option value="easy">Kolay (Temel & Acil Ritimler)</option>
             <option value="medium">Orta (Bloklar, İskemi, VES Alt Tipleri)</option>
             <option value="hard">Zor (Kanalopatiler, İleri Bloklar, Kompleks)</option>
-            <option value="all">Karma (Tüm 75 Ritim)</option>
+            <option value="all">Karma (Tüm 76 Ritim)</option>
           </select>
           <select id="examLen" onchange="startExam()">
             <option value="5">5 Soru</option>
@@ -927,6 +927,12 @@ const RHYTHMS = [
     desc:"Eski transmural miyokard nekrozuna (skar dokusuna) işaret eden kalıcı patolojik Q dalgaları.",
     mech:"Elektriksel olarak sessiz skar dokusu nedeniyle karşı duvardaki vektörlerin baskın kaydı.",
     mgmt:"Kronik iskemik kalp hastalığı sekonder koruması (statin, beta-bloker, ACEi/ARB, antiplatelet)." },
+  { id:"digoxin_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Digoksin Toksisitesi (Salvador Dali ST Çökmesi + VES)", diff:"hard", hr:58, pr:220, qrs:92, reg:"Düzensiz (VES'li)", spo2:96,
+    type:"digoxin_tox", rateTxt:"50–70 /dk (VES'li)", pTxt:"Normal / Yavaş sinüs P", prTxt:"Uzamış (>200 ms)", qrsTxt:"Dar + Kepçe (Scooped) ST + Kısa QT",
+    leads12:"Özellikle lateral ve inferiyor derivasyonlarda (I, II, aVF, V4–V6) klasik 'Salvador Dali bıyığı' şeklinde aşağı sarkık kepçe (scooped/sagging) ST depresyonu, kısalmış QT aralığı, düz/bifazik T ve sık ventriküler ekstrasistoller.",
+    desc:"Dijital zehirlenmesine bağlı artmış vagal tonus ve Na+/K+-ATPaz inhibisyonu sonucu gelişen karakteristik repolarizasyon ve aritmi tablosu.",
+    mech:"Kısalmış QT aralığı ve kepçe tarzı ST çökmesi (dijital etkisi) üzerine eklenen PR uzaması, sık VES'ler (bigemine), PAT (2:1 bloklu) veya bidireksiyonel VT toksisiteyi gösterir.",
+    mgmt:"Digoksini derhal kesin; hipokalemi ve hipomagnezemiyi düzeltin (hiperkalemi varsa kalsiyum IV vermeyin!). Yaşamı tehdit eden aritmi veya K >5.0 mEq/L durumunda Digoksin-spesifik Fab antikorları (DigiFab) uygulayın." },
   { id:"hyperk", cat:"Elektrolit, Kanalopati & Arrest", name:"Hiperkalemi (Sivri Çadır T & Geniş QRS)", diff:"hard", hr:64, pr:210, qrs:146, reg:"Düzenli", spo2:95,
     type:"hyperk", rateTxt:"Normal / Yavaş", pTxt:"Düzleşmiş / Kaybolmuş", prTxt:"Uzamış", qrsTxt:"Genişlemiş",
     leads12:"Özellikle prekordiyal derivasyonlarda (V2–V5) dar tabanlı, simetrik, uzun 'çadır' T dalgaları, düzleşmiş P ve yaygın QRS genişlemesi.",
@@ -1257,6 +1263,7 @@ function synthesizeBeat(t0, opts) {
     bbbNotch = false,
     deltaWave = false,
     brugadaCoved = false,
+    scoopedST = false,
     osbornJ = false,
     epsilonWave = false,
     qtMult = 1.0,
@@ -1349,6 +1356,13 @@ function synthesizeBeat(t0, opts) {
             } else {
               const tail = (dt - tCenter) / (tWidth * 1.6);
               vst += stOffset * 0.35 * Math.max(0, 1 - tail);
+            }
+          } else if (scoopedST) {
+            // Concave sagging ("Salvador Dali mustache") ST depression peaking mid-ST and curving up into terminal T
+            const span = Math.max(0.02, (tCenter + tWidth * 0.4) - jStart);
+            if (dt <= jStart + span) {
+              const u = (dt - jStart) / span;
+              vst += stOffset * Math.sin(Math.PI * Math.pow(u, 0.82));
             }
           } else {
             // Smooth sigmoidal onset at J-point and smooth blend into T-wave descent
@@ -1692,6 +1706,19 @@ function scheduleBeat(t0) {
     opts.tAmp = 0.24;
   } else if (r.type === "brugada") {
     opts.stOffset = 0.32; opts.tAmp = -0.34; opts.qrsMs = 114; opts.brugadaCoved = true;
+  } else if (r.type === "digoxin_tox") {
+    // Every 3rd beat is a coupled PVC (toxicity), sinus beats show prolonged PR (220ms), shortened QT, and scooped ST depression
+    if (beatCounter % 3 === 0) {
+      opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 150;
+      opts.rAmp = 1.36; opts.sAmp = -0.56; opts.tAmp = -0.40;
+      rr *= 0.74; opts.availRR = rr;
+    } else {
+      opts.prSec = 0.22;
+      opts.qtMult = 0.68;
+      opts.stOffset = -0.26;
+      opts.scoopedST = true;
+      opts.tAmp = 0.14;
+    }
   }
 
   synthesizeBeat(t0, opts);
@@ -1807,6 +1834,14 @@ function getLeadValue(idx, lead) {
     if (["V2", "V3", "V4", "V5", "II", "aVF"].includes(lead.name)) { rGain = lead.r * 1.15; }
   } else if (rType === "hyperk") {
     if (["V2", "V3", "V4", "V5"].includes(lead.name)) tGain = 1.35;
+  } else if (rType === "digoxin_tox") {
+    if (lead.name === "aVR") {
+      stGain = -0.55; tGain = -0.5;
+    } else if (["I", "II", "aVF", "V4", "V5", "V6"].includes(lead.name)) {
+      stGain = 1.15; tGain = 0.65;
+    } else {
+      stGain = 0.45;
+    }
   }
 
   const pVal = chP[idx] * lead.p;
