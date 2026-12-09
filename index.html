@@ -144,14 +144,59 @@
     flex: 1;
   }
   .cat-header {
-    font-size: 0.71rem;
+    font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.7px;
-    color: var(--accent);
+    letter-spacing: 0.6px;
+    color: var(--text-main);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
     font-weight: 700;
-    margin: 10px 4px 5px;
+    margin: 5px 0;
+    padding: 8px 10px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .cat-header:hover {
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .cat-header.open {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+  }
+  .cat-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .cat-chevron {
+    font-size: 0.68rem;
+    color: var(--accent);
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+  .cat-count {
+    font-size: 0.68rem;
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--text-muted);
+    padding: 1px 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .cat-header.open .cat-count {
+    background: rgba(56, 189, 248, 0.22);
+    color: #e0f2fe;
+  }
+  .cat-items {
+    padding: 3px 0 6px 6px;
   }
   .rhythm-item {
     padding: 7px 9px;
@@ -1190,6 +1235,7 @@ const LEADS_12 = [
 const LEAD_II = LEADS_12.find(l => l.name === "II");
 
 let currentRhythm = RHYTHMS[0];
+let openCategory = "Sinüs Düğümü Ritimleri";
 let show12Leads = false;
 let lead12Scrolling = true;
 let is12Fullscreen = false;
@@ -1371,36 +1417,66 @@ function toggle12FlowMode() {
   updateTopBadges();
 }
 
+function toggleCategory(cat) {
+  openCategory = (openCategory === cat) ? null : cat;
+  renderRhythmList();
+}
+
 function renderRhythmList() {
-  const q = document.getElementById("searchInput").value.toLowerCase();
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const list = document.getElementById("rhythmList");
   list.innerHTML = "";
   const cats = [...new Set(RHYTHMS.map(r => r.cat))];
   cats.forEach(cat => {
     const items = RHYTHMS.filter(r => r.cat === cat && (
-      r.name.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)
+      !q || r.name.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q)
     ));
     if (!items.length) return;
+
+    const isExpanded = q.length > 0 || openCategory === cat;
+
     const h = document.createElement("div");
-    h.className = "cat-header";
-    h.innerHTML = `<span>${cat}</span><span>${items.length}</span>`;
+    h.className = "cat-header" + (isExpanded ? " open" : "");
+    h.innerHTML = `
+      <div class="cat-title-wrap">
+        <span class="cat-chevron">${isExpanded ? "▼" : "▶"}</span>
+        <span>${cat}</span>
+      </div>
+      <span class="cat-count">${items.length}</span>
+    `;
+    h.onclick = () => {
+      if (q.length > 0) {
+        document.getElementById("searchInput").value = "";
+        openCategory = cat;
+        renderRhythmList();
+      } else {
+        toggleCategory(cat);
+      }
+    };
     list.appendChild(h);
-    items.forEach(r => {
-      const div = document.createElement("div");
-      div.className = "rhythm-item" + (r.id === currentRhythm.id ? " selected" : "");
-      const diffMap = { easy: ["Kolay", "diff-easy"], medium: ["Orta", "diff-med"], hard: ["Zor", "diff-hard"] };
-      div.innerHTML = `<span>${r.name}</span><span class="diff-dot ${diffMap[r.diff][1]}">${diffMap[r.diff][0]}</span>`;
-      div.onclick = () => {
-        if (examActive) return;
-        selectRhythm(r.id);
-      };
-      list.appendChild(div);
-    });
+
+    if (isExpanded) {
+      const groupWrap = document.createElement("div");
+      groupWrap.className = "cat-items";
+      items.forEach(r => {
+        const div = document.createElement("div");
+        div.className = "rhythm-item" + (r.id === currentRhythm.id ? " selected" : "");
+        const diffMap = { easy: ["Kolay", "diff-easy"], medium: ["Orta", "diff-med"], hard: ["Zor", "diff-hard"] };
+        div.innerHTML = `<span>${r.name}</span><span class="diff-dot ${diffMap[r.diff][1]}">${diffMap[r.diff][0]}</span>`;
+        div.onclick = () => {
+          if (examActive) return;
+          selectRhythm(r.id);
+        };
+        groupWrap.appendChild(div);
+      });
+      list.appendChild(groupWrap);
+    }
   });
 }
 
 function selectRhythm(id, hideName = false) {
   currentRhythm = RHYTHMS.find(r => r.id === id) || RHYTHMS[0];
+  openCategory = currentRhythm.cat;
   renderRhythmList();
   chP.fill(0); chQRS.fill(0); chST.fill(0); chT.fill(0); chU.fill(0); chMisc.fill(0);
   headIdx = 0;
@@ -1519,11 +1595,9 @@ function synthesizeBeat(t0, opts) {
         vq += gauss(dt, qrsStart + qrsDurSec * 0.56, rSigma * 1.15, rAmp * 0.95);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.82, sSigma, sAmp);
       } else if (rbbbMode) {
-        // İlk 75 ms: Normal septal ve sol ventrikül aktivasyonu (keskin r/R ve S)
         vq += gauss(dt, qrsStart + 0.016, 0.006, qAmp);
         vq += gauss(dt, qrsStart + 0.038, 0.009, rAmp);
         vq += gauss(dt, qrsStart + 0.064, 0.010, sAmp);
-        // Son ~70 ms: Gecikmiş sağ ventrikül depolarizasyonu (V1-V2'de R', I/II/V5-V6'da künt geniş terminal S)
         vm += gauss(dt, qrsStart + qrsDurSec * 0.76, qrsDurSec * 0.14, 1.0);
       } else if (bbbNotch) {
         vq += gauss(dt, qrsStart + qrsDurSec * 0.15, qSigma, qAmp * 0.5);
@@ -2152,7 +2226,6 @@ function getLeadValue(idx, lead) {
     const rvDelay = chMisc[idx];
     const scale = rType === "inc_rbbb" ? 0.72 : 1.0;
     if (lead.name === "V1") {
-      // Tipik rSR' ("tavşan kulağı"): küçük ilk r, bazal altına inen S, yüksek geniş R' + asimetrik negatif T
       rGain = 0.32;
       sGain = 0.68;
       tGain = 1.40;
@@ -2163,29 +2236,24 @@ function getLeadValue(idx, lead) {
       tGain = -0.50;
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) + (rvDelay * 0.92 * scale) + (chT[idx] * tGain);
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
-      // Lateral derivasyonlar: Normal keskin R + geniş künt terminal S dalgası + dik T
       rGain = lead.r;
       sGain = 0.25;
       tGain = Math.abs(lead.t);
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.54 * scale) + (chT[idx] * tGain);
     } else if (["II", "III", "aVF"].includes(lead.name)) {
-      // İnferiyor derivasyonlar (tek derivasyon DII dahil): Normal R + geniş künt terminal S dalgası
       rGain = lead.r;
       sGain = 0.30;
       tGain = Math.abs(lead.t);
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.48 * scale) + (chT[idx] * tGain);
     } else if (lead.name === "aVR") {
-      // aVR'de geç terminal pozitif R dalgası
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * -0.75 : chQRS[idx] * 0.30) + (rvDelay * 0.58 * scale) + (chT[idx] * lead.t);
     } else {
-      // V3–V4 geçiş bölgesi
       rGain = lead.r * 0.85;
       sGain = 0.55;
       tGain = Math.abs(lead.t);
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.22 * scale) + (chT[idx] * tGain);
     }
   } else if (rType === "bifasc") {
-    // RBBB (V1-V2 rSR') + Sol Anterior Fasiküler Blok (I, aVL yüksek R; II, III, aVF derin S)
     const rvDelay = chMisc[idx];
     if (lead.name === "V1") {
       return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.32 : chQRS[idx] * 0.68) + (rvDelay * 1.15) + (chT[idx] * 1.40);
