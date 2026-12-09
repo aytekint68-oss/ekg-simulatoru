@@ -1580,8 +1580,12 @@ function synthesizeBeat(t0, opts) {
     }
     if (pAmp !== 0) {
       vp += gauss(dt, pCenter, pSigma, pAmp);
-      if (prDepress !== 0 && dt >= pCenter + 0.025 && dt <= qrsStart - 0.005) {
-        vp += prDepress;
+      if (prDepress !== 0) {
+        const prMid = (pCenter + 0.034 + qrsStart - 0.014) * 0.5;
+        const prSpan = Math.max(0.012, (qrsStart - 0.014) - (pCenter + 0.034));
+        if (dt >= pCenter + 0.024 && dt <= qrsStart - 0.012) {
+          vm += gauss(dt, prMid, prSpan * 0.42, prDepress);
+        }
       }
     }
 
@@ -1953,9 +1957,10 @@ function scheduleBeat(t0) {
     opts.stOffset = 0.0;
     opts.tAmp = -0.22;
   } else if (r.type === "pericarditis") {
-    opts.prDepress = -0.06;
-    opts.stOffset = 0.24;
-    opts.tAmp = 0.34;
+    opts.prDepress = -0.055;
+    opts.stOffset = 0.22;
+    opts.tAmp = 0.30;
+    opts.qtMult = 0.90;
   } else if (r.type === "ber") {
     opts.osbornJ = true;
     opts.stOffset = 0.18;
@@ -2182,9 +2187,13 @@ function getLeadValue(idx, lead) {
       sGain = 0.25; tGain = Math.abs(lead.t);
     }
   } else if (rType === "pericarditis") {
-    if (lead.name === "aVR") { stGain = -0.85; tGain = -0.75; }
-    else if (lead.name === "V1") { stGain = -0.25; }
-    else { stGain = 1.05; tGain = 1.15; }
+    const prShift = chMisc[idx];
+    let prGain = 1.0;
+    if (lead.name === "aVR") { stGain = -0.85; tGain = -0.75; prGain = -1.1; }
+    else if (lead.name === "V1") { stGain = -0.25; prGain = -0.5; }
+    else { stGain = 1.00; tGain = 1.05; prGain = 1.0; }
+    const qrsRaw = chQRS[idx];
+    return (chP[idx] * lead.p) + (prShift * prGain) + (qrsRaw >= 0 ? qrsRaw * rGain : qrsRaw * sGain) + (chST[idx] * stGain) + (chT[idx] * tGain);
   } else if (rType === "ber") {
     if (["V2", "V3", "V4", "V5"].includes(lead.name)) { stGain = 1.15; tGain = 1.35; }
     else { stGain = 0.0; }
