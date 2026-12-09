@@ -304,6 +304,15 @@
     flex-direction: column;
     gap: 10px;
   }
+  .sim-warning {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.77rem;
+    line-height: 1.45;
+  }
   .info-block {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -449,6 +458,9 @@
       <h4 id="activeTitle">Normal Sinüs Ritmi (NSR)</h4>
       <p id="activeDesc">Sinoatriyal (SA) düğümden düzenli olarak çıkan uyarıların normal AV iletim yoluyla ventriküllere yayıldığı fizyolojik temel ritimdir.</p>
     </div>
+    <div class="sim-warning">
+      ⚠️ <strong>Uyarı:</strong> Bu simülatör eğitim ve klinik karar destek amaçlı idealize EKG dalga formları sunar; gerçek hasta kayıtlarında eser, elektrot yerleşimi ve klinik bağlam farklılık gösterebilir. Kesin tanı ve tedavi kararı her zaman hekim muayenesine dayanmalıdır.
+    </div>
   </main>
 
   <aside class="right-panel" id="rightPanel">
@@ -474,6 +486,9 @@
     <div class="info-block">
       <h4>Ayırıcı Tanı & Klinik Yaklaşım</h4>
       <p id="cMgmt"></p>
+      <div class="sim-warning" style="margin-top:8px;">
+        ⚠️ <strong>Klinik Uyarı:</strong> Burada yer alan ayırıcı tanı ve yaklaşım özetleri eğitim amaçlıdır; hasta bazlı kesin tanı, ilaç seçimi ve acil girişim kararı hekim değerlendirmesine dayanmalıdır.
+      </div>
     </div>
   </aside>
 </div>
