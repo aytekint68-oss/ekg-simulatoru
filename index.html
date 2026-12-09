@@ -1005,6 +1005,7 @@ let headIdx = 0;
 let simTime = 0;
 let beatCounter = 0;
 let nextBeatTime = 0.05;
+let nextAtrialPTime = 0.05; // Independent atrial SA-node pacemaker clock for 3rd-degree AV block
 let lastRWaveTime = -10;
 let pendingRWaveBeeps = [];
 
@@ -1183,6 +1184,8 @@ function selectRhythm(id, hideName = false) {
   beatCounter = 0;
   pendingRWaveBeeps = [];
   nextBeatTime = simTime + 0.02;
+  // Offset independent atrial clock slightly so initial P wave doesn't falsely align with first escape QRS
+  nextAtrialPTime = simTime + 0.24;
 
   document.getElementById("valHR").textContent = hideName ? "??? /dk" : (currentRhythm.hr ? `${currentRhythm.hr} atım/dk` : "0 atım/dk");
   document.getElementById("valPR").textContent = hideName ? "??? ms" : (currentRhythm.pr ? `${currentRhythm.pr} ms` : "Yok / Değişken");
@@ -1548,11 +1551,18 @@ function scheduleBeat(t0) {
     if (beatCounter % 3 !== 0) opts.dropQRS = true;
     rr = 0.62; opts.availRR = rr;
   } else if (r.type === "avb3") {
-    for (let pt = t0; pt < t0 + rr; pt += 0.70) {
-      for (let i = 0; i < 36; i++) {
+    // True 3rd-Degree AV Block:
+    // Atria fire independently at a steady sinus rate (~86 bpm => P-P = 0.697s, non-commensurate with R-R = 1.667s)
+    // Ventricles beat independently via a slow wide-QRS escape pacemaker (36 bpm => R-R = 1.667s)
+    const atrialPP = 60 / 86; // ~0.6977s constant P-P interval across all beats
+    const pSamples = Math.ceil(SAMPLE_RATE * 0.13);
+    while (nextAtrialPTime <= t0 + rr) {
+      const pBase = nextAtrialPTime;
+      for (let i = 0; i < pSamples; i++) {
         const dt = i / SAMPLE_RATE;
-        addCompAt(pt + dt, gauss(dt, 0.05, 0.017, 0.14), 0, 0, 0, 0, 0);
+        addCompAt(pBase + dt, gauss(dt, 0.055, 0.017, 0.16), 0, 0, 0, 0, 0);
       }
+      nextAtrialPTime += atrialPP;
     }
     opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 156; opts.rAmp = 1.25; opts.sAmp = -0.52; opts.tAmp = -0.36;
   } else if (r.type === "rbbb") {
