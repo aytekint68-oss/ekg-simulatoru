@@ -373,7 +373,7 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <h1>Kardiyak Aritmi & 12-Derivasyon EKG Simülatörü</h1>
         <span class="badge">v1.0</span>
-        <span class="badge">76 Ritim • 12 Derivasyon</span>
+        <span class="badge">80 Ritim • 12 Derivasyon</span>
       </div>
       <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">
         Hazırlayan ve Geliştiren: <strong style="color:var(--text-main);">Aytekin Topçu</strong>
@@ -395,7 +395,7 @@
 <div class="workspace" id="workspace">
   <aside class="sidebar">
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Ritim, iskemi veya blok ara (76 ritim)..." oninput="renderRhythmList()" />
+      <input type="text" id="searchInput" placeholder="Ritim, iskemi veya blok ara (80 ritim)..." oninput="renderRhythmList()" />
     </div>
     <div class="rhythm-list" id="rhythmList"></div>
   </aside>
@@ -448,7 +448,7 @@
             <option value="easy">Kolay (Temel & Acil Ritimler)</option>
             <option value="medium">Orta (Bloklar, İskemi, VES Alt Tipleri)</option>
             <option value="hard">Zor (Kanalopatiler, İleri Bloklar, Kompleks)</option>
-            <option value="all">Karma (Tüm 76 Ritim)</option>
+            <option value="all">Karma (Tüm 80 Ritim)</option>
           </select>
           <select id="examLen" onchange="startExam()">
             <option value="5">5 Soru</option>
@@ -953,6 +953,30 @@ const RHYTHMS = [
     desc:"Dijital zehirlenmesine bağlı artmış vagal tonus ve Na+/K+-ATPaz inhibisyonu sonucu gelişen karakteristik repolarizasyon ve aritmi tablosu.",
     mech:"Kısalmış QT aralığı ve kepçe tarzı ST çökmesi (dijital etkisi) üzerine eklenen PR uzaması, sık VES'ler (bigemine), PAT (2:1 bloklu) veya bidireksiyonel VT toksisiteyi gösterir.",
     mgmt:"Digoksini derhal kesin; hipokalemi ve hipomagnezemiyi düzeltin (hiperkalemi varsa kalsiyum IV vermeyin!). Yaşamı tehdit eden aritmi veya K >5.0 mEq/L durumunda Digoksin-spesifik Fab antikorları (DigiFab) uygulayın." },
+  { id:"tca_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Trisiklik Antidepresan (TCA) Zehirlenmesi (aVR Uzun R)", diff:"hard", hr:126, pr:185, qrs:144, reg:"Düzenli (Taşikardik)", spo2:94,
+    type:"tca_tox", rateTxt:"110–150 /dk (Sinüs Taşikardisi)", pTxt:"Sinüs P (Yüksek hızda T ile birleşebilir)", prTxt:"Normal / Hafif Uzamış", qrsTxt:"Geniş (>100–120 ms) + aVR R >3 mm",
+    leads12:"Sinüs taşikardisi ile birlikte yaygın QRS genişlemesi (>100 ms), ekstremite derivasyonlarında (I ve aVL) derin terminal S dalgası ve aVR'de belirgin pozitif terminal R dalgası (R >3 mm, R/S >0.7) patognomoniktir.",
+    desc:"Hızlı sodyum kanal blokajı ve antikolinerjik etkiye bağlı sinüs taşikardisi, QRS genişlemesi ve sağ terminal aks sapması ile seyreden hayatı tehdit eden zehirlenme.",
+    mech:"His-Purkinje ve ventriküler miyokardda faz 0 Na+ kanallarının blokajı sağ ventrikül aktivasyonunu geciktirerek aVR'de yüksek terminal R oluşturur.",
+    mgmt:"QRS >100 ms nöbet, >160 ms ventriküler aritmi habercisidir! Tedavisi 1–2 mEq/kg IV Sodyum Bikarbonat (NaHCO₃) bolusu ve pH 7.45–7.55 hedefidir; Sınıf Ia/Ic antiaritmikler KONTRENDİKEDİR." },
+  { id:"bb_ccb_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Beta-Bloker / Kalsiyum Kanal Blokeri (CCB) Toksisitesi", diff:"hard", hr:36, pr:245, qrs:92, reg:"Düzenli (Ciddi Bradikardi)", spo2:90,
+    type:"bb_ccb_tox", rateTxt:"30–45 /dk (Bradikardi / Kavşak)", pTxt:"Küçük P veya Kavşak Kaçışı", prTxt:"Belirgin Uzamış (>220 ms)", qrsTxt:"Dar (İleri evrede genişleyebilir)",
+    leads12:"Tüm derivasyonlarda şiddetli sinüs bradikardisi veya kavşak kaçış ritmi, belirgin 1. derece / yüksek dereceli AV blok ve refrakter hipotansiyona bağlı düşük perfüzyon bulguları.",
+    desc:"SA düğüm otomatikliğinin ve AV düğüm iletiminin ağır baskılanmasıyla seyreden şiddetli bradikardi ve şok tablosu.",
+    mech:"Beta-1 reseptör veya L-tipi kalsiyum kanalı blokajı sonucu cAMP/Ca2+ girişi durur; özellikle CCB zehirlenmesinde pankreatik insülin salınımı baskılandığı için hiperglisemi eşlik eder.",
+    mgmt:"IV Kalsiyum Glukonat/Klorür, Yüksek Doz İnsülin-Öglisemi Tedavisi (HIET: 1 Ü/kg bolus + 0.5–1 Ü/kg/saat infüzyon + dekstroz), vazopressör ve beta-bloker toksisitesinde IV Glukagon." },
+  { id:"chloroquine_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Klorokin / Kinidin Toksisitesi (Geniş QRS + Uzun QT)", diff:"hard", hr:64, pr:210, qrs:142, reg:"Düzenli (TdP Riski)", spo2:92,
+    type:"chloroquine_tox", rateTxt:"50–80 /dk", pTxt:"Düzleşmiş / Uzamış PR", prTxt:"Uzamış (>200 ms)", qrsTxt:"Geniş (>120 ms) + Çok Uzamış QTc",
+    leads12:"12 derivasyonun tamamında hem QRS kompleksinde belirgin genişleme (Na+ kanal blokajı) hem de QTc aralığında şiddetli uzama (>520 ms, K+ kanal blokajı) ve belirgin U dalgası birlikteliği.",
+    desc:"Antimalaryal (klorokin/hidroksiklorokin) veya Sınıf Ia antiaritmik (kinidin/prokainamid) aşırı dozuna bağlı kombine sodyum ve potasyum kanal blokajı.",
+    mech:"Na+ blokajı ile QRS genişlerken hERG K+ kanal blokajı ile repolarizasyon uzar; klorokin ayrıca hücre içine potasyum kaymasına yol açarak derin hipokalemi oluşturur.",
+    mgmt:"Erken endotrakeal entübasyon, Epinefrin infüzyonu, yüksek doz IV Diazepam (klorokin toksisitesinde), IV Sodyum Bikarbonat ve dikkatli potasyum/magnezyum replasmanı." },
+  { id:"lithium_tox", cat:"Elektrolit, Kanalopati & Arrest", name:"Lityum Toksisitesi (T İnversiyonu + Sinüs Bradikardisi)", diff:"hard", hr:48, pr:175, qrs:88, reg:"Duraklamalı / Bradikardik", spo2:96,
+    type:"lithium_tox", rateTxt:"40–55 /dk (Sinüs Disfonksiyonu)", pTxt:"Sinüs Bradikardisi / SA Duraklama", prTxt:"120–200 ms", qrsTxt:"Dar + Yaygın T Negatifliği & U Dalgası",
+    leads12:"Prekordiyal (V2–V6) ve inferolateral derivasyonlarda yaygın T dalgası düzleşmesi veya inversiyonu, belirgin U dalgaları ve sinüs düğümü disfonksiyonu (bradikardi/SA duraklama) izlenir.",
+    desc:"Terapötik aralığı dar olan lityumun birikimine bağlı repolarizasyon anormallikleri ve sinüs düğümü baskılanması.",
+    mech:"Lityum iyonlarının potasyum ve sodyum kanallarıyla yarışarak hücre içi potasyum dengesini ve SA düğüm pacemaker akımlarını bozması (hipokalemiyi taklit eder).",
+    mgmt:"Lityumu derhal kesin, izotonik salin ile volüm replasmanı ve renal klirensi artırın; şiddetli nörotoksisite, böbrek yetmezliği veya kritik aritmi durumunda acil hemodiyaliz uygulayın." },
   { id:"hyperk", cat:"Elektrolit, Kanalopati & Arrest", name:"Hiperkalemi (Sivri Çadır T & Geniş QRS)", diff:"hard", hr:64, pr:210, qrs:146, reg:"Düzenli", spo2:95,
     type:"hyperk", rateTxt:"Normal / Yavaş", pTxt:"Düzleşmiş / Kaybolmuş", prTxt:"Uzamış", qrsTxt:"Genişlemiş",
     leads12:"Özellikle prekordiyal derivasyonlarda (V2–V5) dar tabanlı, simetrik, uzun 'çadır' T dalgaları, düzleşmiş P ve yaygın QRS genişlemesi.",
@@ -1752,6 +1776,44 @@ function scheduleBeat(t0) {
       opts.scoopedST = true;
       opts.tAmp = 0.14;
     }
+  } else if (r.type === "tca_tox") {
+    // Sinus tachycardia (126 bpm), widened QRS (144ms), terminal S in lateral leads & prominent terminal R in aVR
+    opts.pAmp = 0.12;
+    opts.prSec = 0.185;
+    opts.qrsMs = 144;
+    opts.qAmp = -0.06;
+    opts.rAmp = 0.85;
+    opts.sAmp = -0.68;
+    opts.tAmp = 0.22;
+  } else if (r.type === "bb_ccb_tox") {
+    // Marked bradycardia (36 bpm) with 1st-degree AV block (PR 245ms)
+    opts.pAmp = 0.10;
+    opts.prSec = 0.245;
+    opts.qrsMs = 92;
+    opts.rAmp = 1.05;
+    opts.tAmp = 0.22;
+  } else if (r.type === "chloroquine_tox") {
+    // Combined Na+ and K+ channel blockade: wide QRS (142ms) + markedly prolonged QT + U wave
+    opts.pAmp = 0.08;
+    opts.prSec = 0.21;
+    opts.qrsMs = 142;
+    opts.rAmp = 1.05;
+    opts.sAmp = -0.35;
+    opts.qtMult = 1.55;
+    opts.stOffset = -0.10;
+    opts.tAmp = 0.14;
+    opts.uAmp = 0.20;
+  } else if (r.type === "lithium_tox") {
+    // Sinus bradycardia with intermittent SA pause + diffuse T-wave inversion and prominent U wave
+    if (beatCounter % 5 === 0) {
+      nextBeatTime = t0 + rr * 1.85;
+      return;
+    }
+    opts.pAmp = 0.11;
+    opts.prSec = 0.175;
+    opts.qrsMs = 88;
+    opts.tAmp = -0.24;
+    opts.uAmp = 0.18;
   }
 
   synthesizeBeat(t0, opts);
@@ -1874,6 +1936,19 @@ function getLeadValue(idx, lead) {
       stGain = 1.15; tGain = 0.65;
     } else {
       stGain = 0.45;
+    }
+  } else if (rType === "tca_tox") {
+    // Signature TCA finding: tall terminal R wave in aVR (R > 3mm, R/S > 0.7) and deep slurred S in I, aVL, V5, V6
+    if (lead.name === "aVR") {
+      rGain = -0.35; sGain = -1.25; tGain = -0.7; // sGain negative flips negative sAmp into a tall positive terminal R wave in aVR!
+    } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
+      rGain = 0.75; sGain = 1.55;
+    }
+  } else if (rType === "lithium_tox") {
+    if (["V2", "V3", "V4", "V5", "V6", "II", "aVF"].includes(lead.name)) {
+      tGain = 1.25;
+    } else if (lead.name === "aVR") {
+      tGain = -0.7;
     }
   }
 
