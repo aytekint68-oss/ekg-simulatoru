@@ -869,15 +869,15 @@ const RHYTHMS = [
     mgmt:"Atropin infranodal tam blokta etkisizdir! Acil transkutanöz pacing ve kalıcı pacemaker gerekir." },
   { id:"inc_rbbb", cat:"İletim Blokları & Pacemaker", name:"İnkomplet Sağ Dal Bloğu (İnkomplet RBBB)", diff:"medium", hr:76, pr:160, qrs:108, reg:"Düzenli", spo2:99,
     type:"inc_rbbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"100–119 ms (V1 rSR')",
-    leads12:"V1 ve V2'de rSR' paterni ile I, V6'da sığ terminal S dalgası bulunur; ancak QRS süresi 120 ms sınırının altındadır (100–119 ms).",
+    leads12:"V1 ve V2'de rSR' paterni ile I, II ve V5–V6'da künt terminal S dalgası bulunur; ancak QRS süresi 120 ms sınırının altındadır (100–119 ms).",
     desc:"Sağ His dalında tam blok olmaksızın kısmi iletim gecikmesine bağlı rSR' paterni.",
     mech:"Genç bireylerde normal varyant olabileceği gibi atriyal septal defekt (ASD) veya sağ ventrikül hacim yüklenmesinde de görülür.",
     mgmt:"Asemptomatik gençlerde tedavi gerekmez; üfürüm veya dispne varsa ekokardiyografi önerilir." },
   { id:"rbbb", cat:"İletim Blokları & Pacemaker", name:"Sağ Dal Bloğu (RBBB)", diff:"medium", hr:74, pr:165, qrs:144, reg:"Düzenli", spo2:98,
     type:"rbbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Geniş (≥120 ms, V1 rSR')",
-    leads12:"V1 ve V2'de tipik rSR' ('tavşan kulağı' M şekli) ve T inversiyonu; lateral derivasyonlarda (I, aVL, V5, V6) geniş, künt (slurred) S dalgası.",
+    leads12:"V1 ve V2'de tipik rSR' ('tavşan kulağı' M şekli) ve T inversiyonu; lateral/inferiyor derivasyonlarda (I, II, aVL, V5, V6) geniş, künt (slurred) terminal S dalgası.",
     desc:"Sağ His dalındaki iletim gecikmesi veya bloğu nedeniyle sağ ventrikülün sol ventrikülden sonra depolarize olması.",
-    mech:"Septum soldan sağa normal depolarize olur (V1'de ilk r); gecikmiş sağ ventrikül aktivasyonu V1'de yüksek R' ve I, V6'da derin geniş S oluşturur.",
+    mech:"Septum soldan sağa normal depolarize olur (V1'de ilk r); gecikmiş sağ ventrikül aktivasyonu V1'de yüksek R' ve I, II, V5–V6'da derin geniş terminal S oluşturur.",
     mgmt:"İzole kronik RBBB yapısal kalp hastalığı yoksa benign olabilir; yeni gelişen RBBB + göğüs ağrısı veya dispnede PE ve anterior MI dışlanmalıdır." },
   { id:"lbbb", cat:"İletim Blokları & Pacemaker", name:"Sol Dal Bloğu (LBBB)", diff:"medium", hr:74, pr:165, qrs:152, reg:"Düzenli", spo2:97,
     type:"lbbb", rateTxt:"60–100 /dk", pTxt:"Normal sinüs P", prTxt:"120–200 ms", qrsTxt:"Geniş (≥120 ms, Monofazik R)",
@@ -1187,6 +1187,8 @@ const LEADS_12 = [
   { name:"V6",  col:3, row:2, p: 0.75, q:-0.65, r: 1.12, s:-0.25, st: 0.00, t: 0.95, u:0.7 }
 ];
 
+const LEAD_II = LEADS_12.find(l => l.name === "II");
+
 let currentRhythm = RHYTHMS[0];
 let show12Leads = false;
 let lead12Scrolling = true;
@@ -1198,7 +1200,7 @@ let soundEnabled = false;
 let audioCtx = null;
 
 // Multi-channel ring buffer storing clean cardiac wave components
-const SAMPLE_RATE = 300; // 300 Hz for crisp, razor-sharp R-wave peaks & Q/S nadirs
+const SAMPLE_RATE = 300;
 const BUFFER_SEC = 14;
 const BUFFER_LEN = SAMPLE_RATE * BUFFER_SEC;
 let chP = new Float32Array(BUFFER_LEN);
@@ -1458,6 +1460,7 @@ function synthesizeBeat(t0, opts) {
     spikeV = false,
     dropQRS = false,
     bbbNotch = false,
+    rbbbMode = false,
     deltaWave = false,
     brugadaCoved = false,
     scoopedST = false,
@@ -1515,6 +1518,13 @@ function synthesizeBeat(t0, opts) {
         vq += gauss(dt, qrsStart + qrsDurSec * 0.22, qrsDurSec * 0.16, rAmp * 0.34);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.56, rSigma * 1.15, rAmp * 0.95);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.82, sSigma, sAmp);
+      } else if (rbbbMode) {
+        // İlk 75 ms: Normal septal ve sol ventrikül aktivasyonu (keskin r/R ve S)
+        vq += gauss(dt, qrsStart + 0.016, 0.006, qAmp);
+        vq += gauss(dt, qrsStart + 0.038, 0.009, rAmp);
+        vq += gauss(dt, qrsStart + 0.064, 0.010, sAmp);
+        // Son ~70 ms: Gecikmiş sağ ventrikül depolarizasyonu (V1-V2'de R', I/II/V5-V6'da künt geniş terminal S)
+        vm += gauss(dt, qrsStart + qrsDurSec * 0.76, qrsDurSec * 0.14, 1.0);
       } else if (bbbNotch) {
         vq += gauss(dt, qrsStart + qrsDurSec * 0.15, qSigma, qAmp * 0.5);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.34, rSigma * 1.1, rAmp * 0.85);
@@ -1673,6 +1683,7 @@ function scheduleBeat(t0) {
     spikeV: false,
     dropQRS: false,
     bbbNotch: false,
+    rbbbMode: false,
     deltaWave: false,
     brugadaCoved: false,
     availRR: rr
@@ -1739,7 +1750,6 @@ function scheduleBeat(t0) {
     opts.pAmp = -0.11;
     opts.prSec = 0.095;
   } else if (r.type === "isorhythmic_avd") {
-    // Sinus P drifts smoothly in and out of the QRS complex
     const shift = Math.sin(beatCounter * 0.65) * 0.085;
     opts.pAmp = 0.14;
     opts.prSec = Math.max(0.06, 0.13 + shift);
@@ -1803,14 +1813,12 @@ function scheduleBeat(t0) {
     opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 156; opts.rAmp = 1.25; opts.sAmp = -0.52; opts.tAmp = -0.36;
   } else if (r.type === "inc_rbbb") {
     opts.qrsMs = 108;
-    opts.bbbNotch = true;
-    opts.sAmp = -0.40;
+    opts.rbbbMode = true;
     opts.tAmp = 0.24;
   } else if (r.type === "rbbb") {
     opts.qrsMs = 144;
-    opts.bbbNotch = true;
-    opts.sAmp = -0.48;
-    opts.tAmp = 0.22;
+    opts.rbbbMode = true;
+    opts.tAmp = 0.24;
   } else if (r.type === "lbbb" || r.type === "trifasc") {
     opts.qrsMs = r.qrs || 152;
     opts.bbbNotch = true;
@@ -1837,7 +1845,6 @@ function scheduleBeat(t0) {
       opts.qAmp = 0; opts.qrsMs = 154; opts.rAmp = -1.20; opts.sAmp = 0.28; opts.tAmp = 0.28;
     }
   } else if (r.type === "pace_undersense") {
-    // Intrinsic sinus beats continue, while an asynchronous pacer spike fires inappropriately onto the T wave every 2nd beat
     if (beatCounter % 2 === 0) {
       addCompAt(t0 + 0.43, 0, 0, 0, 0, 0, 0.92);
     }
@@ -1845,7 +1852,7 @@ function scheduleBeat(t0) {
     opts.spikeV = true; opts.pAmp = 0; opts.qAmp = 0; opts.qrsMs = 154;
     opts.rAmp = -1.20; opts.sAmp = 0.28; opts.tAmp = 0.28;
     if (beatCounter % 3 === 0) {
-      nextBeatTime = t0 + 2.15; // Long pause without pacer spike due to oversensing inhibition
+      nextBeatTime = t0 + 2.15;
       return;
     }
   } else if (r.type === "stemi_ant_sept" || r.type === "stemi_ext_ant" || r.type === "stemi_inf" || r.type === "stemi_rv" || r.type === "stemi_lat") {
@@ -1905,7 +1912,6 @@ function scheduleBeat(t0) {
     opts.stOffset = -0.10;
     opts.tAmp = -0.52;
   } else if (r.type === "tamponade") {
-    // Low voltage + electrical alternans (beat-to-beat R wave amplitude alternation)
     const alt = (beatCounter % 2 === 0) ? 0.42 : 0.24;
     opts.pAmp = 0.06;
     opts.qAmp = -0.04;
@@ -1951,7 +1957,9 @@ function scheduleBeat(t0) {
   } else if (r.type === "lpfb") {
     opts.qrsMs = 108; opts.qAmp = -0.20; opts.rAmp = 1.15; opts.sAmp = -0.25;
   } else if (r.type === "bifasc") {
-    opts.qrsMs = 146; opts.bbbNotch = true; opts.sAmp = -0.52; opts.tAmp = 0.22;
+    opts.qrsMs = 146;
+    opts.rbbbMode = true;
+    opts.tAmp = 0.24;
   } else if (r.type === "alt_bbb") {
     const isR = (beatCounter % 2 === 1);
     opts.qrsMs = 148; opts.bbbNotch = true;
@@ -2059,7 +2067,6 @@ function getLeadValue(idx, lead) {
     else if (["I", "aVL"].includes(lead.name)) { stGain = -0.75; }
     else { stGain = 0.0; }
   } else if (rType === "stemi_rv") {
-    // Inferior STEMI (III > II) + Right Ventricular Involvement (V1 ST elevation, V2 ST depression)
     if (["II", "III", "aVF"].includes(lead.name)) { stGain = lead.name === "III" ? 1.35 : 1.05; tGain = 1.10; }
     else if (lead.name === "V1") { stGain = 0.95; tGain = 0.85; }
     else if (lead.name === "V2") { stGain = -0.75; }
@@ -2088,7 +2095,6 @@ function getLeadValue(idx, lead) {
     if (["V2", "V3", "V4"].includes(lead.name)) { tGain = 1.25; }
     else { tGain = Math.abs(lead.t) * 0.4; }
   } else if (rType === "lmca_ischemia") {
-    // LMCA: ST elevation in aVR (> V1) and widespread ST depression across >=7 leads
     if (lead.name === "aVR") { stGain = -0.95; tGain = -0.85; }
     else if (lead.name === "V1") { stGain = -0.55; tGain = -0.5; }
     else { stGain = 1.15; tGain = 1.0; }
@@ -2102,16 +2108,13 @@ function getLeadValue(idx, lead) {
       sGain = 0.25; tGain = Math.abs(lead.t);
     }
   } else if (rType === "pericarditis") {
-    // Diffuse concave ST elevation in all leads except aVR & V1
     if (lead.name === "aVR") { stGain = -0.85; tGain = -0.75; }
     else if (lead.name === "V1") { stGain = -0.25; }
     else { stGain = 1.05; tGain = 1.15; }
   } else if (rType === "ber") {
-    // Benign Early Repolarization localized to precordial V2-V5
     if (["V2", "V3", "V4", "V5"].includes(lead.name)) { stGain = 1.15; tGain = 1.35; }
     else { stGain = 0.0; }
   } else if (rType === "lvh") {
-    // Deep S in V1-V2, Tall R + Strain (inverted T & ST depression) in I, aVL, V5-V6
     if (["V1", "V2"].includes(lead.name)) {
       rGain = 0.25; sGain = 1.85; stGain = -0.35; tGain = -0.85;
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
@@ -2120,7 +2123,6 @@ function getLeadValue(idx, lead) {
       stGain = 0.0; tGain = Math.abs(lead.t);
     }
   } else if (rType === "rvh") {
-    // Right Axis Deviation (deep S in I, aVL; tall R in II, III, aVF) + dominant R and strain in V1-V2
     if (["V1", "V2"].includes(lead.name)) {
       rGain = 1.55; sGain = 0.20; stGain = 1.05; tGain = 1.15;
     } else if (["I", "aVL"].includes(lead.name)) {
@@ -2131,30 +2133,72 @@ function getLeadValue(idx, lead) {
       rGain = 0.55; sGain = 1.35; stGain = 0.0; tGain = Math.abs(lead.t);
     }
   } else if (rType === "pe_s1q3t3") {
-    // S1Q3T3 + Anterior T-wave inversion in V1-V4
     if (lead.name === "I") {
       rGain = 0.65; sGain = 1.55; tGain = Math.abs(lead.t);
     } else if (lead.name === "III") {
       sGain = 1.45; rGain = 0.70; tGain = 1.25;
     } else if (["V1", "V2", "V3", "V4"].includes(lead.name)) {
-      tGain = 1.30; // base tAmp is negative (-0.26), positive tGain keeps it inverted in V1-V4
+      tGain = 1.30;
     } else {
       sGain = 0.25; tGain = Math.abs(lead.t);
     }
   } else if (rType === "hcm") {
-    // Dagger-like narrow deep Q in lateral/inferior leads + giant T inversion in V3-V6
     if (["I", "aVL", "V5", "V6", "II", "III", "aVF"].includes(lead.name)) {
       sGain = 1.45; rGain = 1.35; tGain = 1.20;
     } else if (["V3", "V4"].includes(lead.name)) {
       tGain = 1.45;
     }
   } else if (rType === "rbbb" || rType === "inc_rbbb") {
-    if (["V1", "V2"].includes(lead.name)) {
-      rGain = 1.15; sGain = 0.35; tGain = 1.1;
+    const rvDelay = chMisc[idx];
+    const scale = rType === "inc_rbbb" ? 0.72 : 1.0;
+    if (lead.name === "V1") {
+      // Tipik rSR' ("tavşan kulağı"): küçük ilk r, bazal altına inen S, yüksek geniş R' + asimetrik negatif T
+      rGain = 0.32;
+      sGain = 0.68;
+      tGain = 1.40;
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) + (rvDelay * 1.15 * scale) + (chT[idx] * tGain);
+    } else if (lead.name === "V2") {
+      rGain = 0.45;
+      sGain = 0.72;
+      tGain = -0.50;
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) + (rvDelay * 0.92 * scale) + (chT[idx] * tGain);
     } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
-      rGain = lead.r; sGain = 1.35; tGain = Math.abs(lead.t);
+      // Lateral derivasyonlar: Normal keskin R + geniş künt terminal S dalgası + dik T
+      rGain = lead.r;
+      sGain = 0.25;
+      tGain = Math.abs(lead.t);
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.54 * scale) + (chT[idx] * tGain);
     } else if (["II", "III", "aVF"].includes(lead.name)) {
-      sGain = 1.15;
+      // İnferiyor derivasyonlar (tek derivasyon DII dahil): Normal R + geniş künt terminal S dalgası
+      rGain = lead.r;
+      sGain = 0.30;
+      tGain = Math.abs(lead.t);
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.48 * scale) + (chT[idx] * tGain);
+    } else if (lead.name === "aVR") {
+      // aVR'de geç terminal pozitif R dalgası
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * -0.75 : chQRS[idx] * 0.30) + (rvDelay * 0.58 * scale) + (chT[idx] * lead.t);
+    } else {
+      // V3–V4 geçiş bölgesi
+      rGain = lead.r * 0.85;
+      sGain = 0.55;
+      tGain = Math.abs(lead.t);
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * rGain : chQRS[idx] * sGain) - (rvDelay * 0.22 * scale) + (chT[idx] * tGain);
+    }
+  } else if (rType === "bifasc") {
+    // RBBB (V1-V2 rSR') + Sol Anterior Fasiküler Blok (I, aVL yüksek R; II, III, aVF derin S)
+    const rvDelay = chMisc[idx];
+    if (lead.name === "V1") {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.32 : chQRS[idx] * 0.68) + (rvDelay * 1.15) + (chT[idx] * 1.40);
+    } else if (lead.name === "V2") {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.45 : chQRS[idx] * 0.72) + (rvDelay * 0.92) + (chT[idx] * -0.50);
+    } else if (["I", "aVL"].includes(lead.name)) {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 1.32 : chQRS[idx] * 0.20) - (rvDelay * 0.42) + (chT[idx] * Math.abs(lead.t));
+    } else if (["II", "III", "aVF"].includes(lead.name)) {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.28 : chQRS[idx] * 1.35) - (rvDelay * 0.62) + (chT[idx] * Math.abs(lead.t));
+    } else if (["V5", "V6"].includes(lead.name)) {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * 0.95 : chQRS[idx] * 0.45) - (rvDelay * 0.56) + (chT[idx] * Math.abs(lead.t));
+    } else if (lead.name === "aVR") {
+      return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * -0.65 : chQRS[idx] * 0.25) + (rvDelay * 0.62) + (chT[idx] * lead.t);
     }
   } else if (rType === "lbbb" || rType === "trifasc") {
     if (["V1", "V2", "V3"].includes(lead.name)) {
@@ -2165,7 +2209,6 @@ function getLeadValue(idx, lead) {
       rGain = -0.75; tGain = -0.85;
     }
   } else if (rType === "rvot_vt") {
-    // LBBB morphology in V1-V3 + tall positive R in II, III, aVF
     if (["V1", "V2", "V3"].includes(lead.name)) {
       rGain = -1.25; sGain = 0.25; tGain = -0.9;
     } else if (["II", "III", "aVF"].includes(lead.name)) {
@@ -2185,7 +2228,7 @@ function getLeadValue(idx, lead) {
   } else if (rType === "lpfb") {
     if (["I", "aVL"].includes(lead.name)) { rGain = 0.25; sGain = 1.35; }
     else if (["II", "III", "aVF"].includes(lead.name)) { rGain = 1.40; sGain = 0.20; }
-  } else if (rType === "bifasc" || rType === "fascicular_vt") {
+  } else if (rType === "fascicular_vt") {
     if (["V1", "V2"].includes(lead.name)) { rGain = 1.15; sGain = 0.35; tGain = 1.1; }
     else if (["I", "aVL"].includes(lead.name)) { rGain = 1.30; sGain = 0.85; }
     else if (["II", "III", "aVF"].includes(lead.name)) { rGain = 0.25; sGain = 1.45; }
@@ -2333,14 +2376,14 @@ function drawSingleLeadECG() {
     const samplesAgo = (visibleSamples - 1) - i;
     const idx = (headIdx - samplesAgo + BUFFER_LEN) % BUFFER_LEN;
     const x = startX + (i / (visibleSamples - 1)) * (endX - startX);
-    const val = chP[idx] + chQRS[idx] + chST[idx] + chT[idx] + chU[idx] + chMisc[idx];
+    const val = getLeadValue(idx, LEAD_II);
     const y = midY - val * mvPx;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
 
-  const headVal = chP[headIdx] + chQRS[headIdx] + chST[headIdx] + chT[headIdx] + chU[headIdx] + chMisc[headIdx];
+  const headVal = getLeadValue(headIdx, LEAD_II);
   const headY = midY - headVal * mvPx;
   ctx.fillStyle = paperTheme ? "#dc2626" : "#38bdf8";
   ctx.beginPath();
@@ -2428,7 +2471,7 @@ function draw12LeadECG() {
     const samplesAgo = (totalSamples - 1) - i;
     const idx = (headIdx - samplesAgo + BUFFER_LEN) % BUFFER_LEN;
     const x = 6 + (i / (totalSamples - 1)) * (w - 12);
-    const val = chP[idx] + chQRS[idx] + chST[idx] + chT[idx] + chU[idx] + chMisc[idx];
+    const val = getLeadValue(idx, LEAD_II);
     const y = rMid - val * mvPx;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
