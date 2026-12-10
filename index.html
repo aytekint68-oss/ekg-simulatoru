@@ -33,22 +33,21 @@
   header {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: 8px 14px;
+    padding: 9px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: nowrap;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 9px;
-    flex-shrink: 1;
+    gap: 10px;
     min-width: 0;
   }
   .brand h1 {
-    font-size: 0.98rem;
+    font-size: 1.02rem;
     font-weight: 700;
     letter-spacing: 0.2px;
     white-space: nowrap;
@@ -57,8 +56,8 @@
     background: rgba(56, 189, 248, 0.15);
     color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35);
-    font-size: 0.70rem;
-    padding: 2px 7px;
+    font-size: 0.71rem;
+    padding: 2px 8px;
     border-radius: 999px;
     font-weight: 600;
     white-space: nowrap;
@@ -66,34 +65,19 @@
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
+    gap: 8px;
     flex-shrink: 0;
-  }
-  .toolbar button {
-    white-space: nowrap;
-  }
-  #btnFreeze {
-    min-width: 152px;
-    text-align: center;
-  }
-  #btnQuickFreeze {
-    min-width: 146px;
-    text-align: center;
-  }
-  @media (max-width: 1320px) {
-    header { flex-wrap: wrap; }
-    .toolbar { flex-wrap: wrap; flex-shrink: 1; }
   }
   button, select {
     background: var(--bg-card);
     color: var(--text-main);
     border: 1px solid var(--border);
-    padding: 6px 9px;
+    padding: 6px 10px;
     border-radius: 7px;
     font-size: 0.78rem;
     cursor: pointer;
     transition: all 0.15s ease;
+    white-space: nowrap;
   }
   button:hover, select:hover { border-color: var(--accent); }
   button.active {
@@ -116,6 +100,8 @@
     border: none;
     color: #fff;
     font-weight: 600;
+    padding: 7px 14px;
+    font-size: 0.82rem;
   }
   .workspace {
     display: grid;
@@ -276,13 +262,13 @@
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--border);
-    height: 376px;
+    height: 382px;
     background: #05080f;
     flex-shrink: 0;
     transition: height 0.2s ease;
   }
   .canvas-wrapper.mode-12 {
-    height: 576px;
+    height: 582px;
   }
   .canvas-wrapper.fullscreen-12 {
     position: fixed !important;
@@ -315,8 +301,26 @@
   .lead-toolbar-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
+  }
+  .lead-toolbar-actions button {
+    padding: 4px 8px;
+    font-size: 0.73rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #btnFreeze {
+    min-width: 112px;
+    justify-content: center;
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+  }
+  #btnFreeze.active {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: var(--green);
+    color: #bbf7d0;
   }
   .lead-pill {
     background: rgba(9, 13, 22, 0.88);
@@ -446,13 +450,6 @@
     </div>
   </div>
   <div class="toolbar">
-    <button id="btn12Lead" class="lead12-btn" onclick="toggle12Lead()">Görünüm: Tek Derivasyon (DII)</button>
-    <button id="btn12FlowMode" style="display:none;" onclick="toggle12FlowMode()">12-Der. Akış: Kayan EKG</button>
-    <button id="btn12Fullscreen" class="lead12-btn" onclick="toggle12Fullscreen()">⛶ 12-Der. Tam Ekran</button>
-    <button id="btnTheme" class="active" onclick="toggleTheme()">Mod: EKG Kağıdı</button>
-    <button id="btnSpeed" onclick="toggleSpeed()">Hız: 25 mm/sn</button>
-    <button id="btnFreeze" onclick="toggleFreeze()">Dondur & Kumpas</button>
-    <button id="btnSound" onclick="toggleSound()">Ses: Kapalı</button>
     <button id="btnExamMode" class="exam-btn" onclick="toggleExamSetup()">Sınav Modunu Başlat</button>
   </div>
 </header>
@@ -489,10 +486,13 @@
       <div class="lead-toolbar">
         <span class="lead-pill" id="leadBadge">Derivasyon II • Sağdan Sola Kayan • 10 mm/mV</span>
         <div class="lead-toolbar-actions">
-          <button id="btnQuickFlow" style="display:none;padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#22c55e;color:#86efac;" onclick="toggle12FlowMode()">Kayan EKG (Durdur)</button>
-          <button id="btnQuickFreeze" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#f59e0b;color:#fde68a;" onclick="toggleFreeze()">Durdur & Kumpas</button>
-          <button id="btnQuick12" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#38bdf8;" onclick="toggle12Lead()">12 Derivasyona Geç</button>
-          <button id="btnQuickFS" style="padding:4px 9px;font-size:0.73rem;background:var(--bg-card);border-color:#a855f7;color:#e9d5ff;" onclick="toggle12Fullscreen()">⛶ Tam Ekran Yap</button>
+          <button id="btnFreeze" onclick="toggleFreeze()" title="Durdur ve Kumpasla Ölç"></button>
+          <button id="btn12Lead" class="lead12-btn" onclick="toggle12Lead()">12 Derivasyon</button>
+          <button id="btn12FlowMode" style="display:none;" onclick="toggle12FlowMode()">Akış: Kayan</button>
+          <button id="btnTheme" class="active" onclick="toggleTheme()">EKG Kağıdı</button>
+          <button id="btnSpeed" onclick="toggleSpeed()">25 mm/sn</button>
+          <button id="btnSound" onclick="toggleSound()">Ses: Kapalı</button>
+          <button id="btn12Fullscreen" style="border-color:#a855f7;color:#e9d5ff;" onclick="toggle12Fullscreen()">⛶ Tam Ekran</button>
         </div>
       </div>
       <div class="canvas-stage">
@@ -1254,6 +1254,9 @@ const LEADS_12 = [
 
 const LEAD_II = LEADS_12.find(l => l.name === "II");
 
+const ICON_STOP = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`;
+const ICON_PLAY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>`;
+
 let currentRhythm = RHYTHMS[0];
 let openCategory = "Sinüs Düğümü Ritimleri";
 let show12Leads = false;
@@ -1306,6 +1309,7 @@ function init() {
   document.getElementById("searchInput").placeholder = `Ritim, iskemi veya blok ara (${RHYTHMS.length} ritim)...`;
   renderRhythmList();
   selectRhythm(RHYTHMS[0].id);
+  updateTopBadges();
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
   if (window.ResizeObserver) {
@@ -1327,35 +1331,26 @@ function resizeCanvas() {
 function updateTopBadges() {
   const badge = document.getElementById("leadBadge");
   const btnFlow = document.getElementById("btn12FlowMode");
-  const btnQuickFlow = document.getElementById("btnQuickFlow");
   const btnFreeze = document.getElementById("btnFreeze");
-  const btnQuickFreeze = document.getElementById("btnQuickFreeze");
 
   if (!show12Leads) {
     btnFlow.style.display = "none";
-    btnQuickFlow.style.display = "none";
-    if (btnQuickFreeze) btnQuickFreeze.style.display = "inline-block";
     badge.textContent = frozen
       ? "Derivasyon II • DURDURULDU (Kumpas Aktif)"
       : "Derivasyon II • Sağdan Sola Kayan • 10 mm/mV";
   } else {
-    btnFlow.style.display = "inline-block";
-    btnQuickFlow.style.display = "inline-block";
-    if (btnQuickFreeze) btnQuickFreeze.style.display = "inline-block";
+    btnFlow.style.display = "inline-flex";
     const isPaused = frozen || !lead12Scrolling;
-    btnFlow.textContent = isPaused ? "12-Der. Akış: Durdurulmuş EKG" : "12-Der. Akış: Kayan EKG";
+    btnFlow.textContent = isPaused ? "Akış: Durdurulmuş" : "Akış: Kayan";
     btnFlow.classList.toggle("active", !isPaused);
-    btnQuickFlow.textContent = isPaused ? "Kayan EKG Yap" : "Durdurulmuş (Kayan)";
     badge.textContent = isPaused
       ? "12-Derivasyon Standart EKG (4x2.5 sn) • DURDURULDU"
       : "12-Derivasyon Standart EKG • Tüm Derivasyonlar Kayan";
   }
   btnFreeze.classList.toggle("active", frozen);
-  btnFreeze.textContent = frozen ? "Devam Ettir (Kumpas)" : "Dondur & Kumpas";
-  if (btnQuickFreeze) {
-    btnQuickFreeze.classList.toggle("active", frozen);
-    btnQuickFreeze.textContent = frozen ? "▶ Devam Ettir (Kumpas)" : "⏸ Durdur & Kumpas";
-  }
+  btnFreeze.innerHTML = frozen
+    ? `${ICON_PLAY} <span>Başlat</span>`
+    : `${ICON_STOP} <span>Durdur</span>`;
   document.getElementById("caliperReadout").classList.toggle("visible", frozen);
 }
 
@@ -1366,9 +1361,9 @@ function toggle12Lead() {
   }
   const wrap = document.getElementById("canvasWrapper");
   wrap.classList.toggle("mode-12", show12Leads);
-  document.getElementById("btn12Lead").classList.toggle("active", show12Leads);
-  document.getElementById("btn12Lead").textContent = show12Leads ? "Görünüm: 12 Derivasyon (Aktif)" : "Görünüm: Tek Derivasyon (DII)";
-  document.getElementById("btnQuick12").textContent = show12Leads ? "Tek Derivasyona Dön (DII)" : "12 Derivasyona Geç";
+  const btn12 = document.getElementById("btn12Lead");
+  btn12.classList.toggle("active", show12Leads);
+  btn12.textContent = show12Leads ? "Tek Derivasyon (DII)" : "12 Derivasyon";
   updateTopBadges();
   setTimeout(resizeCanvas, 210);
   resizeCanvas();
@@ -1383,15 +1378,13 @@ function toggle12Fullscreen() {
     show12Leads = true;
     document.getElementById("canvasWrapper").classList.add("mode-12");
     document.getElementById("btn12Lead").classList.add("active");
-    document.getElementById("btn12Lead").textContent = "Görünüm: 12 Derivasyon (Aktif)";
-    document.getElementById("btnQuick12").textContent = "Tek Derivasyona Dön (DII)";
+    document.getElementById("btn12Lead").textContent = "Tek Derivasyon (DII)";
   }
   is12Fullscreen = true;
   const wrap = document.getElementById("canvasWrapper");
   wrap.classList.add("fullscreen-12");
   document.getElementById("btn12Fullscreen").classList.add("active");
-  document.getElementById("btn12Fullscreen").textContent = "✕ Tam Ekrandan Çık (ESC)";
-  document.getElementById("btnQuickFS").textContent = "✕ Tam Ekrandan Çık (ESC)";
+  document.getElementById("btn12Fullscreen").textContent = "✕ Çık (ESC)";
   updateTopBadges();
   if (wrap.requestFullscreen) {
     wrap.requestFullscreen().catch(() => {});
@@ -1405,8 +1398,7 @@ function exit12Fullscreen() {
   const wrap = document.getElementById("canvasWrapper");
   wrap.classList.remove("fullscreen-12");
   document.getElementById("btn12Fullscreen").classList.remove("active");
-  document.getElementById("btn12Fullscreen").textContent = "⛶ 12-Der. Tam Ekran";
-  document.getElementById("btnQuickFS").textContent = "⛶ Tam Ekran Yap";
+  document.getElementById("btn12Fullscreen").textContent = "⛶ Tam Ekran";
   if (document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch(() => {});
   }
@@ -1525,7 +1517,7 @@ function selectRhythm(id, hideName = false) {
     document.getElementById("cMgmt").textContent = currentRhythm.mgmt;
   } else {
     document.getElementById("activeTitle").textContent = "Sınav Modu Aktif — Ritmi Tanımlayın (12 Derivasyon Kullanılabilir)";
-    document.getElementById("activeDesc").textContent = "Sağ üstten '12 Derivasyona Geç' ile tüm derivasyonları kayan veya durdurulmuş olarak inceleyebilir, kumpasla ölçüm yapabilirsiniz.";
+    document.getElementById("activeDesc").textContent = "EKG üzerindeki araç çubuğundan '12 Derivasyon' ve Durdur/Kumpas butonlarıyla traseyi detaylı ölçebilirsiniz.";
   }
 }
 
@@ -2668,11 +2660,13 @@ function setupCanvasEvents() {
 
 function toggleTheme() {
   paperTheme = !paperTheme;
-  document.getElementById("btnTheme").textContent = paperTheme ? "Mod: EKG Kağıdı" : "Mod: Osiloskop";
+  const btn = document.getElementById("btnTheme");
+  btn.classList.toggle("active", paperTheme);
+  btn.textContent = paperTheme ? "EKG Kağıdı" : "Osiloskop";
 }
 function toggleSpeed() {
   sweepSpeed = sweepSpeed === 25 ? 50 : 25;
-  document.getElementById("btnSpeed").textContent = `Hız: ${sweepSpeed} mm/sn`;
+  document.getElementById("btnSpeed").textContent = `${sweepSpeed} mm/sn`;
 }
 function toggleFreeze() {
   frozen = !frozen;
@@ -2683,7 +2677,7 @@ function toggleSound() {
   soundEnabled = !soundEnabled;
   const btn = document.getElementById("btnSound");
   btn.classList.toggle("active", soundEnabled);
-  btn.textContent = soundEnabled ? "Ses: Açık (QRS)" : "Ses: Kapalı";
+  btn.textContent = soundEnabled ? "Ses: Açık" : "Ses: Kapalı";
 }
 
 // EXAM SYSTEM
