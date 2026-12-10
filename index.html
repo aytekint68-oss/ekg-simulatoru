@@ -33,45 +33,65 @@
   header {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: 9px 16px;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    flex-shrink: 1;
+    min-width: 0;
   }
   .brand h1 {
-    font-size: 1.02rem;
+    font-size: 0.98rem;
     font-weight: 700;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
   }
   .badge {
     background: rgba(56, 189, 248, 0.15);
     color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35);
-    font-size: 0.72rem;
-    padding: 2px 8px;
+    font-size: 0.70rem;
+    padding: 2px 7px;
     border-radius: 999px;
     font-weight: 600;
+    white-space: nowrap;
   }
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 7px;
-    flex-wrap: wrap;
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .toolbar button {
+    white-space: nowrap;
+  }
+  #btnFreeze {
+    min-width: 152px;
+    text-align: center;
+  }
+  #btnQuickFreeze {
+    min-width: 146px;
+    text-align: center;
+  }
+  @media (max-width: 1320px) {
+    header { flex-wrap: wrap; }
+    .toolbar { flex-wrap: wrap; flex-shrink: 1; }
   }
   button, select {
     background: var(--bg-card);
     color: var(--text-main);
     border: 1px solid var(--border);
-    padding: 6px 10px;
+    padding: 6px 9px;
     border-radius: 7px;
-    font-size: 0.79rem;
+    font-size: 0.78rem;
     cursor: pointer;
     transition: all 0.15s ease;
   }
@@ -1331,10 +1351,10 @@ function updateTopBadges() {
       : "12-Derivasyon Standart EKG • Tüm Derivasyonlar Kayan";
   }
   btnFreeze.classList.toggle("active", frozen);
-  btnFreeze.textContent = frozen ? "Devam Ettir (Kumpas Açık)" : "Dondur & Kumpas";
+  btnFreeze.textContent = frozen ? "Devam Ettir (Kumpas)" : "Dondur & Kumpas";
   if (btnQuickFreeze) {
     btnQuickFreeze.classList.toggle("active", frozen);
-    btnQuickFreeze.textContent = frozen ? "▶ Kayan EKG (Devam)" : "⏸ Durdur & Kumpas";
+    btnQuickFreeze.textContent = frozen ? "▶ Devam Ettir (Kumpas)" : "⏸ Durdur & Kumpas";
   }
   document.getElementById("caliperReadout").classList.toggle("visible", frozen);
 }
@@ -1605,7 +1625,6 @@ function synthesizeBeat(t0, opts) {
         vq += gauss(dt, qrsStart + 0.064, 0.010, sAmp);
         vm += gauss(dt, qrsStart + qrsDurSec * 0.76, qrsDurSec * 0.14, 1.0);
       } else if (lbbbMode) {
-        // Broad notched monophasic complex for LBBB beat (vm < 0 marks LBBB beat in alternating BBB)
         vq += gauss(dt, qrsStart + qrsDurSec * 0.30, rSigma * 1.15, rAmp * 0.90);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.50, rSigma * 0.85, rAmp * 0.48);
         vq += gauss(dt, qrsStart + qrsDurSec * 0.72, rSigma * 1.25, rAmp * 0.96);
@@ -2247,7 +2266,6 @@ function getLeadValue(idx, lead) {
       tGain = 1.45;
     }
   } else if (rType === "alt_bbb") {
-    // Beat-to-beat alternation between true RBBB (chMisc >= 0) and true LBBB (chMisc < 0)
     const isLbbbBeat = (chMisc[idx] < -0.02) || (chT[idx] < -0.02);
     if (!isLbbbBeat) {
       const rvDelay = Math.max(0, chMisc[idx]);
@@ -2265,7 +2283,6 @@ function getLeadValue(idx, lead) {
         return (chP[idx] * lead.p) + (chQRS[idx] >= 0 ? chQRS[idx] * lead.r * 0.85 : chQRS[idx] * 0.55) - (rvDelay * 0.22) + (chT[idx] * Math.abs(lead.t));
       }
     } else {
-      // LBBB Beat: V1-V3 deep wide QS + upright T; I, aVL, V5-V6 broad notched monophasic R + inverted T
       if (["V1", "V2", "V3"].includes(lead.name)) {
         return (chP[idx] * lead.p) + (chQRS[idx] * -1.18) + (chT[idx] * -Math.abs(lead.t));
       } else if (["I", "aVL", "V5", "V6"].includes(lead.name)) {
